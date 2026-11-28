@@ -5,6 +5,33 @@ Tipos: ✨ nuevo · 🔧 cambio · 🐛 corrección · 🗃️ base de datos · 
 
 ---
 
+## [0.3.1] · 2026-11-28 · Identidad CMI: colores originales, menú negro mate y logo
+
+**Pedido por:** Johnny Euceda. Aclaró que con "zen" no se refería a apagar los colores.
+
+### 🔧 Cambios
+- La interfaz **vuelve a los colores de la v0.2**:
+  - acento azul;
+  - estados rojo, ámbar y verde;
+  - fondos gris claro en modo día y azul noche en modo noche.
+- **Menú lateral en negro mate (`#161616`)** en ambos modos. La sección activa se marca con una barra y un icono **naranja CMI**.
+- **Ícono de la app en naranja CMI (`#f39200`)**, tanto en el menú como en el favicon.
+- **Logo de CMI en la barra superior:**
+  - modo día: gris y naranja originales (`public/cmi-logo.png`);
+  - modo noche: el gris pasa a **blanco** y el naranja se mantiene (`public/cmi-logo-blanco.png`);
+  - ambos con fondo transparente, generados desde el logo que entregó Johnny.
+- La paleta de procesos vuelve a los **16 tonos originales**.
+- Las barras de Estadísticas usan azul validado: `#2563eb` en modo día y `#3b82f6` en modo noche.
+
+### 🗃️ Base de datos
+- `004_paleta_original.sql`:
+  - Devuelve su color original a los procesos que tenían un tono zen. Esto incluye los que Johnny eligió de la paleta zen: cada uno pasa a su equivalente original.
+  - Los colores fuera de esa lista no se tocan.
+  - El color por defecto vuelve a pizarra.
+- El seed de demo usa otra vez los colores originales.
+
+---
+
 ## [0.3.0] · 2026-11-28 · Diseño profesional: menú lateral, iconos, paleta zen y Estadísticas
 
 **Pedido por:** Johnny Euceda (CMR-06). Motivo: las tarjetas de resumen recargaban Monitoreo y los emojis se veían poco profesionales.

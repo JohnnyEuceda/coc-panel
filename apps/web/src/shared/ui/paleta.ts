@@ -1,24 +1,24 @@
 /**
- * Paleta "zen" del COC para identificar procesos: tonos apagados y sobrios.
+ * Paleta del COC para identificar procesos: tonos "600" bien definidos.
  * Todos admiten texto blanco encima (insignias) en modo día y noche.
  */
 export const PALETA: readonly { nombre: string; hex: string }[] = [
-  { nombre: 'Salvia', hex: '#4f8a6e' },
-  { nombre: 'Terracota', hex: '#b8694a' },
-  { nombre: 'Mostaza', hex: '#9c7a2e' },
-  { nombre: 'Rosa palo', hex: '#a85f7f' },
-  { nombre: 'Lavanda', hex: '#6f65a3' },
-  { nombre: 'Azul acero', hex: '#46709e' },
-  { nombre: 'Petróleo', hex: '#2f7f88' },
-  { nombre: 'Ladrillo', hex: '#a8524a' },
-  { nombre: 'Ciruela', hex: '#83588f' },
-  { nombre: 'Jade', hex: '#2f8070' },
-  { nombre: 'Oliva', hex: '#6b7a39' },
-  { nombre: 'Índigo', hex: '#555c9c' },
-  { nombre: 'Frambuesa', hex: '#a24a62' },
-  { nombre: 'Tierra', hex: '#8c6440' },
-  { nombre: 'Cielo', hex: '#3f7fa6' },
-  { nombre: 'Grafito', hex: '#5a6572' },
+  { nombre: 'Verde', hex: '#16a34a' },
+  { nombre: 'Naranja', hex: '#ea580c' },
+  { nombre: 'Ámbar', hex: '#ca8a04' },
+  { nombre: 'Rosa', hex: '#db2777' },
+  { nombre: 'Violeta', hex: '#7c3aed' },
+  { nombre: 'Azul', hex: '#2563eb' },
+  { nombre: 'Cian', hex: '#0891b2' },
+  { nombre: 'Rojo', hex: '#dc2626' },
+  { nombre: 'Púrpura', hex: '#9333ea' },
+  { nombre: 'Verde azulado', hex: '#0d9488' },
+  { nombre: 'Lima', hex: '#65a30d' },
+  { nombre: 'Índigo', hex: '#4f46e5' },
+  { nombre: 'Carmesí', hex: '#e11d48' },
+  { nombre: 'Café', hex: '#b45309' },
+  { nombre: 'Celeste', hex: '#0284c7' },
+  { nombre: 'Pizarra', hex: '#475569' },
 ];
 
 export const PATRON_HEX = /^#[0-9a-f]{6}$/i;

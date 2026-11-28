@@ -5,15 +5,15 @@
 -- =============================================================================
 
 INSERT INTO proceso (codigo, nombre, color, orden) VALUES
-    ('GRANEL',     'Granel',                        '#4f8a6e', 10),
-    ('POLLO_VIVO', 'Pollo Vivo',                    '#b8694a', 20),
-    ('MOLINOS',    'DIA Molinos Modernos',          '#9c7a2e', 30),
-    ('INCUBADORA', 'Incubadora',                    '#a85f7f', 40),
-    ('ALDESA',     'Aldesa (Materia Prima)',        '#6f65a3', 50),
-    ('BUQUE',      'Buque (Barco)',                 '#46709e', 60),
-    ('IMPO_EXPO',  'Importaciones - Exportaciones', '#2f7f88', 70),
-    ('LOGISTICA',  'Logística',                     '#a8524a', 80),
-    ('AIS_BAKERY', 'AIS Bakery',                    '#83588f', 90);
+    ('GRANEL',     'Granel',                        '#16a34a', 10),
+    ('POLLO_VIVO', 'Pollo Vivo',                    '#ea580c', 20),
+    ('MOLINOS',    'DIA Molinos Modernos',          '#ca8a04', 30),
+    ('INCUBADORA', 'Incubadora',                    '#db2777', 40),
+    ('ALDESA',     'Aldesa (Materia Prima)',        '#7c3aed', 50),
+    ('BUQUE',      'Buque (Barco)',                 '#2563eb', 60),
+    ('IMPO_EXPO',  'Importaciones - Exportaciones', '#0891b2', 70),
+    ('LOGISTICA',  'Logística',                     '#dc2626', 80),
+    ('AIS_BAKERY', 'AIS Bakery',                    '#9333ea', 90);
 
 -- Pestañas de ejemplo (equivalen a los grupos del Calendario de Monitoreo)
 INSERT INTO grupo (nombre, orden) VALUES ('Grupo 1', 1), ('Grupo 2', 2), ('Grupo 3', 3);

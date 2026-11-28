@@ -107,6 +107,9 @@ export function App() {
             <button className="boton" onClick={() => setNuevoViaje(true)} disabled={procesos.length === 0}>
               <IconoAgregar size={TAM_ICONO} /> Nuevo viaje
             </button>
+            {/* Logo CMI: gris en modo día, blanco en modo noche; el naranja no cambia. */}
+            <img className="logo-cmi logo-cmi--dia" src="/cmi-logo.png" alt="CMI · Corporación Multi Inversiones" />
+            <img className="logo-cmi logo-cmi--noche" src="/cmi-logo-blanco.png" alt="CMI · Corporación Multi Inversiones" />
           </div>
         </header>
 

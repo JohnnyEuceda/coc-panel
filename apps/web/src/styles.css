@@ -1,80 +1,81 @@
 /* =============================================================================
-   COC Panel · Estilos (paleta "zen")
+   COC Panel · Estilos
    Modo día / noche con variables CSS (data-tema="claro" | "oscuro" en <html>).
-   Acento verde azulado sobrio; estados en tonos apagados pero legibles.
+   Identidad CMI: naranja de marca (--marca) en el ícono y detalles del menú;
+   menú lateral en negro mate en ambos modos; acento azul en la interfaz.
    ============================================================================= */
 
 :root,
 :root[data-tema='claro'] {
   color-scheme: light;
-  --fondo: #f3f4f1;
+  --fondo: #f1f5f9;
   --superficie: #ffffff;
-  --superficie-2: #f7f8f6;
-  --superficie-hover: #eef1ee;
-  --borde: #e2e5e0;
-  --borde-fuerte: #cdd2cb;
-  --texto: #1f2a2e;
-  --texto-suave: #66737a;
-  --acento: #1f6f68;
-  --acento-hover: #185a54;
-  --acento-suave: #e2efed;
-  --acento-texto-suave: #17534e;
-  --dato: #0e8f7c; /* barras de gráficas (validado) */
-  --peligro: #b3443b;
-  --peligro-fondo: #a63f37;
-  --aviso: #9a6b14;
-  --exito: #2f7a55;
-  --exito-fondo: #2f7a55;
-  --fila-aviso: #fbf6e9;
-  --fila-critico: #fbeeec;
-  --fila-critico-2: #f6dfdb;
-  --alerta-fondo: #fbf6e9;
-  --alerta-borde: #ecdcb0;
-  --alerta-urgente-fondo: #fbeeec;
-  --alerta-urgente-borde: #ebc6c1;
-  --menu-fondo: #18282a;
-  --menu-texto: #d6dfdd;
-  --menu-suave: #8fa3a1;
-  --menu-activo: #24393b;
-  --menu-borde: #263b3d;
-  --sombra: 0 1px 2px rgb(31 42 46 / 0.06), 0 1px 3px rgb(31 42 46 / 0.05);
-  --velo: rgb(24 40 42 / 0.45);
+  --superficie-2: #f8fafc;
+  --superficie-hover: #f1f5f9;
+  --borde: #e2e8f0;
+  --borde-fuerte: #cbd5e1;
+  --texto: #0f172a;
+  --texto-suave: #64748b;
+  --acento: #1d4ed8;
+  --acento-hover: #1e40af;
+  --acento-suave: #e0e7ff;
+  --acento-texto-suave: #1e3a8a;
+  --dato: #2563eb; /* barras de gráficas (validado) */
+  --peligro: #dc2626;
+  --peligro-fondo: #dc2626;
+  --aviso: #b45309;
+  --exito: #15803d;
+  --exito-fondo: #16a34a;
+  --fila-aviso: #fffbeb;
+  --fila-critico: #fef2f2;
+  --fila-critico-2: #fee2e2;
+  --alerta-fondo: #fffbeb;
+  --alerta-borde: #fde68a;
+  --alerta-urgente-fondo: #fef2f2;
+  --alerta-urgente-borde: #fecaca;
+  --sombra: 0 1px 3px rgb(15 23 42 / 0.08), 0 1px 2px rgb(15 23 42 / 0.04);
+  --velo: rgb(15 23 42 / 0.5);
 }
 
 :root[data-tema='oscuro'] {
   color-scheme: dark;
-  --fondo: #101618;
-  --superficie: #171e21;
-  --superficie-2: #141a1d;
-  --superficie-hover: #1d2629;
-  --borde: #263236;
-  --borde-fuerte: #34434a;
-  --texto: #e3e9e8;
-  --texto-suave: #93a4a6;
-  --acento: #2a8f82;
-  --acento-hover: #32a091;
-  --acento-suave: #1b3331;
-  --acento-texto-suave: #a9dcd4;
-  --dato: #2fa594; /* barras de gráficas (validado) */
-  --peligro: #e07a70;
-  --peligro-fondo: #a8473f;
-  --aviso: #d9b45e;
-  --exito: #6cc39a;
-  --exito-fondo: #2f7a55;
-  --fila-aviso: rgb(217 180 94 / 0.09);
-  --fila-critico: rgb(224 122 112 / 0.1);
-  --fila-critico-2: rgb(224 122 112 / 0.2);
-  --alerta-fondo: #231f14;
-  --alerta-borde: #4a3f20;
-  --alerta-urgente-fondo: #2a1a19;
-  --alerta-urgente-borde: #5a2e2a;
-  --menu-fondo: #0c1113;
-  --menu-texto: #d6dfdd;
-  --menu-suave: #7d8f91;
-  --menu-activo: #1a2528;
-  --menu-borde: #1c272a;
-  --sombra: 0 1px 3px rgb(0 0 0 / 0.35);
-  --velo: rgb(0 0 0 / 0.6);
+  --fondo: #0b1220;
+  --superficie: #111a2e;
+  --superficie-2: #0f1729;
+  --superficie-hover: #16213a;
+  --borde: #22304b;
+  --borde-fuerte: #2f3f60;
+  --texto: #e6ebf5;
+  --texto-suave: #9aa8c1;
+  --acento: #3b82f6;
+  --acento-hover: #2563eb;
+  --acento-suave: #1e2a4a;
+  --acento-texto-suave: #c7d2fe;
+  --dato: #3b82f6; /* barras de gráficas (validado) */
+  --peligro: #f87171;
+  --peligro-fondo: #dc2626;
+  --aviso: #fbbf24;
+  --exito: #4ade80;
+  --exito-fondo: #16a34a;
+  --fila-aviso: rgb(251 191 36 / 0.1);
+  --fila-critico: rgb(248 113 113 / 0.12);
+  --fila-critico-2: rgb(248 113 113 / 0.24);
+  --alerta-fondo: #2a230f;
+  --alerta-borde: #5c4a14;
+  --alerta-urgente-fondo: #2c1416;
+  --alerta-urgente-borde: #6b2125;
+  --sombra: 0 1px 3px rgb(0 0 0 / 0.4);
+  --velo: rgb(0 0 0 / 0.65);
+}
+
+/* Identidad CMI y menú lateral (iguales en ambos modos) */
+:root {
+  --marca: #f39200; /* naranja CMI: siempre naranja */
+  --menu-fondo: #161616; /* negro mate */
+  --menu-texto: #e5e5e5;
+  --menu-suave: #8f8f8f;
+  --menu-activo: #262626;
+  --menu-borde: #232323;
 }
 
 :root {
@@ -111,7 +112,7 @@ svg { flex-shrink: 0; }
 .menu__marca-texto { display: grid; line-height: 1.15; white-space: nowrap; }
 .menu__marca-texto strong { font-size: 0.98rem; letter-spacing: 0.01em; }
 .menu__marca-texto span { font-size: 0.7rem; color: var(--menu-suave); }
-.menu__logo { width: 34px; height: 34px; border-radius: 8px; display: grid; place-items: center; background: var(--acento); color: #fff; flex-shrink: 0; }
+.menu__logo { width: 34px; height: 34px; border-radius: 8px; display: grid; place-items: center; background: var(--marca); color: #fff; flex-shrink: 0; }
 .menu__grupo { font-size: 0.66rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--menu-suave); padding: 0.9rem 0.6rem 0.35rem; white-space: nowrap; }
 .menu__item {
   display: flex; align-items: center; gap: 0.7rem; width: 100%;
@@ -119,7 +120,8 @@ svg { flex-shrink: 0; }
   padding: 0.55rem 0.65rem; font: inherit; font-size: 0.88rem; cursor: pointer; text-align: left; white-space: nowrap; position: relative;
 }
 .menu__item:hover { background: var(--menu-activo); }
-.menu__item--activo { background: var(--menu-activo); color: #fff; box-shadow: inset 3px 0 0 var(--acento-hover); }
+.menu__item--activo { background: var(--menu-activo); color: #fff; box-shadow: inset 3px 0 0 var(--marca); }
+.menu__item--activo svg { color: var(--marca); }
 .menu__contador { margin-left: auto; background: var(--peligro-fondo); color: #fff; border-radius: 999px; font-size: 0.7rem; font-weight: 700; padding: 0.05rem 0.45rem; }
 .menu__pie { margin-top: auto; padding-top: 0.75rem; display: grid; gap: 0.25rem; }
 .menu__version { font-size: 0.68rem; color: var(--menu-suave); padding: 0 0.65rem; white-space: nowrap; }
@@ -139,6 +141,10 @@ svg { flex-shrink: 0; }
 }
 .barra-superior h1 { display: flex; align-items: center; gap: 0.5rem; }
 .barra-superior__lado { display: flex; align-items: center; gap: 0.5rem; margin-left: auto; }
+.logo-cmi { height: 36px; width: auto; display: block; margin-left: 0.5rem; padding-left: 0.85rem; border-left: 1px solid var(--borde); }
+.logo-cmi--noche { display: none; }
+:root[data-tema='oscuro'] .logo-cmi--dia { display: none; }
+:root[data-tema='oscuro'] .logo-cmi--noche { display: block; }
 .reloj { font-size: 1.05rem; color: var(--texto-suave); padding: 0 0.4rem; }
 
 .contenido { padding: 1.1rem 1.25rem 3rem; display: grid; gap: 1rem; width: 100%; max-width: 1700px; margin: 0 auto; align-content: start; }
@@ -220,7 +226,7 @@ svg { flex-shrink: 0; }
 .selector { gap: 0.6rem; }
 .selector__chips { display: flex; gap: 0.45rem; flex-wrap: wrap; padding: 0.4rem; border-radius: var(--radio); border: 1.5px solid transparent; transition: border-color 0.3s, background 0.3s; }
 .selector__chips--resaltado { border-color: var(--acento); background: var(--acento-suave); animation: pulso 1s ease-in-out 4; }
-@keyframes pulso { 50% { box-shadow: 0 0 0 5px rgb(31 111 104 / 0.18); } }
+@keyframes pulso { 50% { box-shadow: 0 0 0 6px rgb(59 130 246 / 0.25); } }
 .chip {
   display: inline-flex; align-items: center; gap: 0.4rem;
   border: 1px solid var(--borde-fuerte); border-radius: 999px; padding: 0.3rem 0.75rem;

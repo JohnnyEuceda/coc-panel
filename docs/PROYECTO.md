@@ -2,7 +2,7 @@
 
 > **Lee este archivo antes de hacer cualquier cambio.** Resume qué es el proyecto, cómo está organizado y las reglas para hacerlo crecer, para no tener que leer todo el código cada vez.
 > Historial de cambios: [BITACORA_CAMBIOS.md](BITACORA_CAMBIOS.md).
-> Versión: **0.3.0** · Última actualización: **2026-11-28**
+> Versión: **0.3.1** · Última actualización: **2026-11-28**
 
 ## 1. Qué es
 
@@ -25,8 +25,12 @@ Además:
 
 ### Diseño visual
 - **Iconos:** Lucide (trazo fino), importados **solo** desde `apps/web/src/shared/ui/iconos.ts` con nombres de negocio (`IconoDetener`, `IconoLlegada`…). **No usar emojis en la interfaz.**
-- **Paleta zen:** tokens CSS en `styles.css` (`--acento`, `--dato`, `--peligro`…) para cada tema. Las gráficas usan `--dato`, un tono validado con el validador de color (`#0e8f7c` en modo día y `#2fa594` en modo noche).
-- **Colores de proceso:** 16 tonos apagados en `shared/ui/paleta.ts`. Todos admiten texto blanco.
+- **Identidad CMI:**
+  - **Naranja `--marca: #f39200`** (siempre naranja) en el ícono de la app, el favicon y la sección activa del menú.
+  - **Menú lateral negro mate** (`#161616`) en ambos modos.
+  - **Logo CMI** en la barra superior: `public/cmi-logo.png` (gris) en modo día y `public/cmi-logo-blanco.png` (gris en blanco) en modo noche. El cambio lo hace CSS con `data-tema`.
+- **Colores de la interfaz:** tokens CSS en `styles.css` (`--acento` azul, `--dato`, `--peligro`…) para cada tema. Las gráficas usan `--dato`, un azul validado con el validador de color (`#2563eb` en modo día y `#3b82f6` en modo noche).
+- **Colores de proceso:** 16 tonos "600" en `shared/ui/paleta.ts`. Todos admiten texto blanco.
 
 Objetivo a largo plazo: crecer hasta la plataforma completa del COC (formularios para guardias, reportería, usuarios) y poder publicarla en la nube.
 
@@ -86,7 +90,7 @@ coc-panel/
 ├─ iniciar.bat · detener.bat · ver-logs.bat · borrar-datos.bat
 ├─ docker-compose.yml · .env.example
 ├─ db/
-│  ├─ migrations/  001_esquema_inicial.sql · 002_catalogos_y_reglas.sql   (orden, una sola vez)
+│  ├─ migrations/  001_esquema_inicial · 002_catalogos_y_reglas · 003_paleta_zen · 004_paleta_original   (orden, una sola vez)
 │  └─ seeds/       001_datos_demo.sql   (FICTICIOS; solo si CARGAR_DATOS_DEMO=true)
 ├─ docs/           PROYECTO.md (este) · BITACORA_CAMBIOS.md
 └─ apps/
