@@ -1,0 +1,21 @@
+import { z } from 'zod';
+
+const esquemaEntorno = z.object({
+  DATABASE_URL: z.string().min(1, 'Falta DATABASE_URL'),
+  PORT: z.coerce.number().int().positive().default(3000),
+  HOST: z.string().default('0.0.0.0'),
+  MIGRATIONS_DIR: z.string().default('../../db/migrations'),
+  SEEDS_DIR: z.string().default('../../db/seeds'),
+  CARGAR_DATOS_DEMO: z
+    .enum(['true', 'false'])
+    .default('false')
+    .transform((v) => v === 'true'),
+  LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace']).default('info'),
+});
+
+export type Entorno = z.infer<typeof esquemaEntorno>;
+
+/** Lee y valida las variables de entorno una sola vez al arrancar. */
+export function leerEntorno(variables: NodeJS.ProcessEnv = process.env): Entorno {
+  return esquemaEntorno.parse(variables);
+}

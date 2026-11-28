@@ -1,0 +1,54 @@
+name: coc-panel
+
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-coc}
+      POSTGRES_USER: ${POSTGRES_USER:-coc}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Define POSTGRES_PASSWORD en .env}
+      TZ: America/Tegucigalpa
+    volumes:
+      - coc_pgdata:/var/lib/postgresql/data
+    ports:
+      # Solo en este equipo (127.0.0.1): para pgAdmin, DBeaver o Power BI.
+      - "127.0.0.1:${DB_PORT:-5433}:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-coc} -d ${POSTGRES_DB:-coc}"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  api:
+    build:
+      context: .
+      dockerfile: apps/api/Dockerfile
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: postgres://${POSTGRES_USER:-coc}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-coc}
+      PORT: 3000
+      CARGAR_DATOS_DEMO: ${CARGAR_DATOS_DEMO:-true}
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+      TZ: America/Tegucigalpa
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:3000/api/salud || exit 1"]
+      interval: 10s
+      timeout: 3s
+      retries: 10
+
+  web:
+    build:
+      context: apps/web
+    restart: unless-stopped
+    depends_on:
+      api:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:${WEB_PORT:-8080}:80"
+
+volumes:
+  coc_pgdata:
