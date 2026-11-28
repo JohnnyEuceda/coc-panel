@@ -12,13 +12,14 @@ interface Props {
   ocupado: number | null;
   onDetener: (viaje: Viaje) => void;
   onReanudar: (viaje: Viaje) => void;
+  onEditar: (viaje: Viaje) => void;
   onFinalizar: (viaje: Viaje) => void;
 }
 
-/** Todos los viajes en ruta de los procesos elegidos, en una sola tabla. */
-export function TablaViajes({ viajes, umbrales, ahora, ocupado, onDetener, onReanudar, onFinalizar }: Props) {
+/** Todos los viajes en ruta de los procesos visibles, en una sola tabla. */
+export function TablaViajes({ viajes, umbrales, ahora, ocupado, onDetener, onReanudar, onEditar, onFinalizar }: Props) {
   if (viajes.length === 0) {
-    return <p className="vacio">No hay viajes en ruta para los procesos seleccionados.</p>;
+    return <p className="vacio">No hay viajes en ruta para los procesos de esta pestaña.</p>;
   }
 
   return (
@@ -26,6 +27,7 @@ export function TablaViajes({ viajes, umbrales, ahora, ocupado, onDetener, onRea
       <table className="tabla">
         <thead>
           <tr>
+            <th>#</th>
             <th>Proceso</th>
             <th>Unidad</th>
             <th>Motorista</th>
@@ -48,13 +50,15 @@ export function TablaViajes({ viajes, umbrales, ahora, ocupado, onDetener, onRea
                 className={`fila ${nivel ? `fila--${nivel}` : ''}`}
                 style={{ '--color-proceso': v.proceso.color } as CSSProperties}
               >
+                <td className="mono sub">{v.id}</td>
                 <td>
                   <span className="insignia">{v.proceso.nombre}</span>
                 </td>
                 <td>
                   <strong>{v.unidad.placa}</strong>
                   <small className="sub">
-                    {v.unidad.tipo} · {v.proveedor.nombre}
+                    {v.unidad.registro ? `Reg ${v.unidad.registro} · ` : ''}
+                    {v.unidad.tipo} · {v.empresa.nombre}
                   </small>
                 </td>
                 <td>
@@ -84,11 +88,14 @@ export function TablaViajes({ viajes, umbrales, ahora, ocupado, onDetener, onRea
                       ⏸ Detenido
                     </button>
                   )}
+                  <button className="boton boton--fantasma" disabled={deshabilitado} onClick={() => onEditar(v)} title="Editar viaje">
+                    ✎
+                  </button>
                   <button
                     className="boton boton--fantasma"
                     disabled={deshabilitado}
                     onClick={() => onFinalizar(v)}
-                    title="Marcar llegada a destino"
+                    title="Llegó a destino"
                   >
                     🏁
                   </button>

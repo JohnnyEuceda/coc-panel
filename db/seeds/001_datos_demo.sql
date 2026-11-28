@@ -1,111 +1,176 @@
 -- =============================================================================
--- COC Panel · Datos de DEMOSTRACIÓN
--- Placas, motoristas y proveedores son FICTICIOS. No usar datos reales aquí.
+-- COC Panel · Datos de DEMOSTRACIÓN (esquema vigente: migraciones 001 + 002)
+-- Placas, motoristas, DNI y empresas son FICTICIOS. No usar datos reales aquí.
 -- Se carga solo si CARGAR_DATOS_DEMO=true y solo una vez.
 -- =============================================================================
 
-INSERT INTO grupo_informe (codigo, nombre, orden) VALUES
-    ('1', 'Grupo 1', 1),
-    ('2', 'Grupo 2', 2),
-    ('3', 'Grupo 3', 3);
+INSERT INTO proceso (codigo, nombre, color, orden) VALUES
+    ('GRANEL',     'Granel',                        '#16a34a', 10),
+    ('POLLO_VIVO', 'Pollo Vivo',                    '#ea580c', 20),
+    ('MOLINOS',    'DIA Molinos Modernos',          '#ca8a04', 30),
+    ('INCUBADORA', 'Incubadora',                    '#db2777', 40),
+    ('ALDESA',     'Aldesa (Materia Prima)',        '#7c3aed', 50),
+    ('BUQUE',      'Buque (Barco)',                 '#2563eb', 60),
+    ('IMPO_EXPO',  'Importaciones - Exportaciones', '#0891b2', 70),
+    ('LOGISTICA',  'Logística',                     '#dc2626', 80),
+    ('AIS_BAKERY', 'AIS Bakery',                    '#9333ea', 90);
 
-INSERT INTO proceso (codigo, nombre, grupo_informe_id, color, orden, plantilla_bitacora) VALUES
-    ('GRANEL',      'Granel',                       (SELECT id FROM grupo_informe WHERE codigo = '1'), '#16a34a', 10,
-     'https://portalcmi.sharepoint.com/teams/CentrodeMonitoreo/Documentos%20compartidos/Informes/1.%20Granel/{yyyy}/{MM}%20{Mes}/Control%20de%20Tiempo%20Granel%20{dd}-{MM}-{yyyy}.xlsx?web=1'),
-    ('POLLO_VIVO',  'Pollo Vivo',                   (SELECT id FROM grupo_informe WHERE codigo = '1'), '#ea580c', 20, NULL),
-    ('MOLINOS',     'DIA Molinos Modernos',         (SELECT id FROM grupo_informe WHERE codigo = '1'), '#ca8a04', 30, NULL),
-    ('INCUBADORA',  'Incubadora',                   (SELECT id FROM grupo_informe WHERE codigo = '2'), '#db2777', 40, NULL),
-    ('ALDESA',      'Aldesa (Materia Prima)',       (SELECT id FROM grupo_informe WHERE codigo = '2'), '#7c3aed', 50, NULL),
-    ('BUQUE',       'Buque (Barco)',                (SELECT id FROM grupo_informe WHERE codigo = '2'), '#2563eb', 60, NULL),
-    ('IMPO_EXPO',   'Importaciones - Exportaciones', (SELECT id FROM grupo_informe WHERE codigo = '2'), '#0891b2', 70, NULL),
-    ('LOGISTICA',   'Logística',                    (SELECT id FROM grupo_informe WHERE codigo = '3'), '#dc2626', 80, NULL),
-    ('AIS_BAKERY',  'AIS Bakery',                   (SELECT id FROM grupo_informe WHERE codigo = '3'), '#9333ea', 90, NULL);
+-- Pestañas de ejemplo (equivalen a los grupos del Calendario de Monitoreo)
+INSERT INTO grupo (nombre, orden) VALUES ('Grupo 1', 1), ('Grupo 2', 2), ('Grupo 3', 3);
+INSERT INTO grupo_proceso (grupo_id, proceso_id)
+SELECT g.id, p.id
+FROM (VALUES
+    ('Grupo 1', 'GRANEL'), ('Grupo 1', 'POLLO_VIVO'), ('Grupo 1', 'MOLINOS'),
+    ('Grupo 2', 'INCUBADORA'), ('Grupo 2', 'ALDESA'), ('Grupo 2', 'BUQUE'), ('Grupo 2', 'IMPO_EXPO'),
+    ('Grupo 3', 'LOGISTICA'), ('Grupo 3', 'AIS_BAKERY')
+) AS x (grupo, proceso)
+JOIN grupo g   ON g.nombre = x.grupo
+JOIN proceso p ON p.codigo = x.proceso;
 
-INSERT INTO proveedor (nombre, telefono) VALUES
-    ('Transportes Demo Norte', '0000-0001'),
-    ('Transportes Demo Sur',   '0000-0002'),
-    ('Flota Propia (demo)',    '0000-0003');
+INSERT INTO empresa (nombre) VALUES
+    ('Transportes Demo Norte'),
+    ('Transportes Demo Sur'),
+    ('Flota Propia (demo)');
+
+INSERT INTO empresa_proceso (empresa_id, proceso_id)
+SELECT e.id, p.id
+FROM (VALUES
+    ('Transportes Demo Norte', 'GRANEL'), ('Transportes Demo Norte', 'BUQUE'),
+    ('Transportes Demo Norte', 'IMPO_EXPO'), ('Transportes Demo Norte', 'ALDESA'),
+    ('Transportes Demo Sur', 'POLLO_VIVO'), ('Transportes Demo Sur', 'ALDESA'), ('Transportes Demo Sur', 'BUQUE'),
+    ('Flota Propia (demo)', 'INCUBADORA'), ('Flota Propia (demo)', 'LOGISTICA'), ('Flota Propia (demo)', 'AIS_BAKERY')
+) AS x (empresa, proceso)
+JOIN empresa e ON e.nombre = x.empresa
+JOIN proceso p ON p.codigo = x.proceso;
 
 INSERT INTO tipo_unidad (codigo, nombre, es_remolque) VALUES
-    ('CABEZAL',   'Cabezal',                         FALSE),
-    ('GRANELERA', 'Granelera (traileta con toldo)',  TRUE),
-    ('PIPA',      'Pipa',                            TRUE),
-    ('CHURUMBUL', 'Churumbul',                       FALSE),
-    ('JAULERO',   'Camión jaulero',                  FALSE),
+    ('CABEZAL',   'Cabezal',                          FALSE),
+    ('CAMION',    'Camión',                           FALSE),
+    ('GRANELERA', 'Granelera (traileta con toldo)',   TRUE),
+    ('PIPA',      'Pipa',                             TRUE),
+    ('CHURUMBUL', 'Churumbul',                        FALSE),
+    ('JAULERO',   'Camión jaulero',                   FALSE),
     ('THERMO',    'Furgón refrigerado (Thermo King)', TRUE),
-    ('CAM_REF',   'Camión pequeño refrigerado',      FALSE),
-    ('CAM_INC',   'Camioncito climatizado',          FALSE),
-    ('CAJON',     'Cajón seco',                      TRUE);
+    ('CAM_REF',   'Camión pequeño refrigerado',       FALSE),
+    ('CAM_INC',   'Camioncito climatizado',           FALSE),
+    ('CAJON',     'Cajón seco',                       TRUE);
 
-INSERT INTO tipo_ubicacion (codigo, nombre) VALUES
-    ('PLANTA',        'Planta'),
-    ('INCUBADORA',    'Incubadora'),
-    ('REPRODUCTORA',  'Reproductora'),
-    ('GRANJA',        'Granja'),
-    ('DISTRIBUIDORA', 'Distribuidora / CD'),
-    ('BODEGA',        'Bodega externa'),
-    ('PUERTO',        'Puerto'),
-    ('CLIENTE',       'Cliente'),
-    ('FRONTERA',      'Frontera');
-
-INSERT INTO ubicacion (codigo, nombre, tipo_ubicacion_id, municipio) VALUES
-    ('SOSOA',     'Planta de Proceso Sosoa',     (SELECT id FROM tipo_ubicacion WHERE codigo = 'PLANTA'),        NULL),
-    ('GRANEL',    'Planta ABA Granel',           (SELECT id FROM tipo_ubicacion WHERE codigo = 'PLANTA'),        'Puerto Cortés'),
-    ('INC_CMY',   'Incubadora Comayagua',        (SELECT id FROM tipo_ubicacion WHERE codigo = 'INCUBADORA'),    'Comayagua'),
-    ('INC_SOS',   'Incubadora Sosoa',            (SELECT id FROM tipo_ubicacion WHERE codigo = 'INCUBADORA'),    NULL),
-    ('REP_TAM',   'Reproductora Támara',         (SELECT id FROM tipo_ubicacion WHERE codigo = 'REPRODUCTORA'),  NULL),
-    ('GRJ_DEMO1', 'Granja Demo 1',               (SELECT id FROM tipo_ubicacion WHERE codigo = 'GRANJA'),        NULL),
-    ('GRJ_DEMO2', 'Granja Demo 2',               (SELECT id FROM tipo_ubicacion WHERE codigo = 'GRANJA'),        NULL),
-    ('TLQ',       'Distribuidora Tiloarque',     (SELECT id FROM tipo_ubicacion WHERE codigo = 'DISTRIBUIDORA'), 'Tegucigalpa'),
-    ('SPS',       'Distribuidora San Pedro Sula', (SELECT id FROM tipo_ubicacion WHERE codigo = 'DISTRIBUIDORA'), 'San Pedro Sula'),
-    ('CHO',       'Distribuidora Choluteca',     (SELECT id FROM tipo_ubicacion WHERE codigo = 'DISTRIBUIDORA'), 'Choluteca'),
-    ('TEH',       'Terminal TEH Puerto Cortés',  (SELECT id FROM tipo_ubicacion WHERE codigo = 'PUERTO'),        'Puerto Cortés'),
-    ('BOD_COA2',  'Bodega Coalsa 2',             (SELECT id FROM tipo_ubicacion WHERE codigo = 'BODEGA'),        'Puerto Cortés'),
-    ('CLI_DEMO',  'Cliente Demo',                (SELECT id FROM tipo_ubicacion WHERE codigo = 'CLIENTE'),       NULL),
-    ('FRONT_GT',  'Frontera Guatemala (demo)',   (SELECT id FROM tipo_ubicacion WHERE codigo = 'FRONTERA'),      NULL);
-
-INSERT INTO unidad (placa, tipo_unidad_id, proveedor_id) VALUES
-    ('DEMO-001', (SELECT id FROM tipo_unidad WHERE codigo = 'PIPA'),      (SELECT id FROM proveedor WHERE nombre = 'Transportes Demo Norte')),
-    ('DEMO-002', (SELECT id FROM tipo_unidad WHERE codigo = 'CHURUMBUL'), (SELECT id FROM proveedor WHERE nombre = 'Transportes Demo Norte')),
-    ('DEMO-003', (SELECT id FROM tipo_unidad WHERE codigo = 'JAULERO'),   (SELECT id FROM proveedor WHERE nombre = 'Transportes Demo Sur')),
-    ('DEMO-004', (SELECT id FROM tipo_unidad WHERE codigo = 'JAULERO'),   (SELECT id FROM proveedor WHERE nombre = 'Transportes Demo Sur')),
-    ('DEMO-005', (SELECT id FROM tipo_unidad WHERE codigo = 'CAM_INC'),   (SELECT id FROM proveedor WHERE nombre = 'Flota Propia (demo)')),
-    ('DEMO-006', (SELECT id FROM tipo_unidad WHERE codigo = 'GRANELERA'), (SELECT id FROM proveedor WHERE nombre = 'Transportes Demo Norte')),
-    ('DEMO-007', (SELECT id FROM tipo_unidad WHERE codigo = 'GRANELERA'), (SELECT id FROM proveedor WHERE nombre = 'Transportes Demo Sur')),
-    ('DEMO-008', (SELECT id FROM tipo_unidad WHERE codigo = 'THERMO'),    (SELECT id FROM proveedor WHERE nombre = 'Flota Propia (demo)')),
-    ('DEMO-009', (SELECT id FROM tipo_unidad WHERE codigo = 'CAM_REF'),   (SELECT id FROM proveedor WHERE nombre = 'Flota Propia (demo)')),
-    ('DEMO-010', (SELECT id FROM tipo_unidad WHERE codigo = 'CAJON'),     (SELECT id FROM proveedor WHERE nombre = 'Transportes Demo Norte'));
-
-INSERT INTO motorista (nombre, telefono, proveedor_id) VALUES
-    ('Motorista Demo Uno',    '0000-1001', (SELECT id FROM proveedor WHERE nombre = 'Transportes Demo Norte')),
-    ('Motorista Demo Dos',    '0000-1002', (SELECT id FROM proveedor WHERE nombre = 'Transportes Demo Norte')),
-    ('Motorista Demo Tres',   '0000-1003', (SELECT id FROM proveedor WHERE nombre = 'Transportes Demo Sur')),
-    ('Motorista Demo Cuatro', '0000-1004', (SELECT id FROM proveedor WHERE nombre = 'Transportes Demo Sur')),
-    ('Motorista Demo Cinco',  '0000-1005', (SELECT id FROM proveedor WHERE nombre = 'Flota Propia (demo)')),
-    ('Motorista Demo Seis',   '0000-1006', (SELECT id FROM proveedor WHERE nombre = 'Flota Propia (demo)'));
-
--- Viajes en ruta de ejemplo (salidas escalonadas en el pasado reciente)
-INSERT INTO viaje (proceso_id, motorista_id, unidad_id, origen_id, destino_id, salida_en, observaciones)
-SELECT p.id, m.id, u.id, o.id, d.id, now() - v.hace, v.obs
+INSERT INTO unidad (placa, numero_registro, tipo_unidad_id, empresa_id, proceso_id)
+SELECT x.placa, x.reg, t.id, e.id, p.id
 FROM (VALUES
-    ('GRANEL',     'Motorista Demo Uno',    'DEMO-001', 'GRANEL',  'GRJ_DEMO1', interval '95 minutes', 'Alimento engorde'),
-    ('GRANEL',     'Motorista Demo Dos',    'DEMO-002', 'GRANEL',  'CLI_DEMO',  interval '40 minutes', NULL),
-    ('POLLO_VIVO', 'Motorista Demo Tres',   'DEMO-003', 'GRJ_DEMO1', 'SOSOA',   interval '70 minutes', NULL),
-    ('POLLO_VIVO', 'Motorista Demo Cuatro', 'DEMO-004', 'GRJ_DEMO2', 'SOSOA',   interval '25 minutes', NULL),
-    ('INCUBADORA', 'Motorista Demo Cinco',  'DEMO-005', 'INC_CMY', 'GRJ_DEMO2', interval '50 minutes', 'Pollitos'),
-    ('BUQUE',      'Motorista Demo Uno',    'DEMO-006', 'TEH',     'GRANEL',    interval '35 minutes', 'Soya'),
-    ('ALDESA',     'Motorista Demo Tres',   'DEMO-007', 'BOD_COA2','GRANEL',    interval '15 minutes', 'DDGS'),
-    ('LOGISTICA',  'Motorista Demo Seis',   'DEMO-008', 'SOSOA',   'SPS',       interval '120 minutes', NULL),
-    ('LOGISTICA',  'Motorista Demo Cinco',  'DEMO-009', 'TLQ',     'CLI_DEMO',  interval '30 minutes', NULL),
-    ('IMPO_EXPO',  'Motorista Demo Dos',    'DEMO-010', 'FRONT_GT','SOSOA',     interval '200 minutes', 'Importación demo')
-) AS v (proceso, motorista, placa, origen, destino, hace, obs)
-JOIN proceso   p ON p.codigo = v.proceso
-JOIN motorista m ON m.nombre = v.motorista
-JOIN unidad    u ON u.placa  = v.placa
-JOIN ubicacion o ON o.codigo = v.origen
-JOIN ubicacion d ON d.codigo = v.destino;
+    ('DEMO-1001', '101', 'PIPA',      'Transportes Demo Norte', 'GRANEL'),
+    ('DEMO-1002', '102', 'CHURUMBUL', 'Transportes Demo Norte', 'GRANEL'),
+    ('DEMO-2003', '203', 'JAULERO',   'Transportes Demo Sur',   'POLLO_VIVO'),
+    ('DEMO-2004', '204', 'JAULERO',   'Transportes Demo Sur',   'POLLO_VIVO'),
+    ('DEMO-3005', '305', 'CAM_INC',   'Flota Propia (demo)',    'INCUBADORA'),
+    ('DEMO-1006', '106', 'GRANELERA', 'Transportes Demo Norte', 'BUQUE'),
+    ('DEMO-2007', '207', 'GRANELERA', 'Transportes Demo Sur',   'ALDESA'),
+    ('DEMO-3008', '308', 'THERMO',    'Flota Propia (demo)',    'LOGISTICA'),
+    ('DEMO-3009', '309', 'CAM_REF',   'Flota Propia (demo)',    'LOGISTICA'),
+    ('DEMO-1010', NULL,  'CABEZAL',   'Transportes Demo Norte', 'IMPO_EXPO'),
+    ('TCB-1028',  '1028','CABEZAL',   'Transportes Demo Norte', 'GRANEL')
+) AS x (placa, reg, tipo, empresa, proceso)
+JOIN tipo_unidad t ON t.codigo = x.tipo
+JOIN empresa e     ON e.nombre = x.empresa
+JOIN proceso p     ON p.codigo = x.proceso;
 
--- Ejemplo de umbrales propios de un proceso (Pollo Vivo es más estricto)
+INSERT INTO motorista (nombre1, nombre2, apellido1, apellido2, dni, telefono, empresa_id)
+SELECT x.n1, x.n2, x.a1, x.a2, x.dni, x.tel, e.id
+FROM (VALUES
+    ('Mario',   'José',   'Demo', 'Uno',    '0000-0000-00001', '9000-0001', 'Transportes Demo Norte'),
+    ('Luis',    NULL,     'Demo', 'Dos',    '0000-0000-00002', '9000-0002', 'Transportes Demo Norte'),
+    ('Carlos',  'Andrés', 'Demo', 'Tres',   '0000-0000-00003', '9000-0003', 'Transportes Demo Sur'),
+    ('Pedro',   NULL,     'Demo', 'Cuatro', '0000-0000-00004', '9000-0004', 'Transportes Demo Sur'),
+    ('José',    'Luis',   'Demo', 'Cinco',  '0000-0000-00005', '9000-0005', 'Flota Propia (demo)'),
+    ('Ana',     NULL,     'Demo', 'Seis',   '0000-0000-00006', '9000-0006', 'Flota Propia (demo)')
+) AS x (n1, n2, a1, a2, dni, tel, empresa)
+JOIN empresa e ON e.nombre = x.empresa;
+
+INSERT INTO motorista_proceso (motorista_id, proceso_id)
+SELECT m.id, p.id
+FROM (VALUES
+    ('0000-0000-00001', 'GRANEL'), ('0000-0000-00001', 'BUQUE'),
+    ('0000-0000-00002', 'GRANEL'), ('0000-0000-00002', 'IMPO_EXPO'),
+    ('0000-0000-00003', 'POLLO_VIVO'), ('0000-0000-00003', 'ALDESA'),
+    ('0000-0000-00004', 'POLLO_VIVO'),
+    ('0000-0000-00005', 'INCUBADORA'), ('0000-0000-00005', 'LOGISTICA'),
+    ('0000-0000-00006', 'LOGISTICA'), ('0000-0000-00006', 'AIS_BAKERY')
+) AS x (dni, proceso)
+JOIN motorista m ON m.dni = x.dni
+JOIN proceso p   ON p.codigo = x.proceso;
+
+INSERT INTO ubicacion (nombre) VALUES
+    ('Planta de Proceso Sosoa'), ('Planta ABA Granel'), ('Incubadora Comayagua'),
+    ('Reproductora Támara'), ('Granja Demo 1'), ('Granja Demo 2'),
+    ('Distribuidora Tiloarque'), ('Distribuidora San Pedro Sula'), ('Distribuidora Choluteca'),
+    ('Terminal TEH Puerto Cortés'), ('Bodega Coalsa 2'), ('Cliente Demo'), ('Frontera Guatemala (demo)');
+
+-- Roles por proceso: Granel sale de Planta ABA Granel hacia granjas/clientes, etc.
+INSERT INTO ubicacion_proceso (ubicacion_id, proceso_id, rol)
+SELECT u.id, p.id, x.rol
+FROM (VALUES
+    ('Planta ABA Granel', 'GRANEL', 'ORIGEN'),
+    ('Granja Demo 1', 'GRANEL', 'DESTINO'), ('Granja Demo 2', 'GRANEL', 'DESTINO'),
+    ('Reproductora Támara', 'GRANEL', 'DESTINO'), ('Cliente Demo', 'GRANEL', 'DESTINO'),
+    ('Granja Demo 1', 'POLLO_VIVO', 'ORIGEN'), ('Granja Demo 2', 'POLLO_VIVO', 'ORIGEN'),
+    ('Planta de Proceso Sosoa', 'POLLO_VIVO', 'DESTINO'),
+    ('Incubadora Comayagua', 'INCUBADORA', 'ORIGEN'), ('Incubadora Comayagua', 'INCUBADORA', 'DESTINO'),
+    ('Granja Demo 1', 'INCUBADORA', 'DESTINO'), ('Granja Demo 2', 'INCUBADORA', 'DESTINO'),
+    ('Reproductora Támara', 'INCUBADORA', 'DESTINO'),
+    ('Terminal TEH Puerto Cortés', 'BUQUE', 'ORIGEN'), ('Planta ABA Granel', 'BUQUE', 'DESTINO'),
+    ('Bodega Coalsa 2', 'ALDESA', 'ORIGEN'), ('Planta ABA Granel', 'ALDESA', 'DESTINO'),
+    ('Planta de Proceso Sosoa', 'LOGISTICA', 'ORIGEN'), ('Distribuidora Tiloarque', 'LOGISTICA', 'ORIGEN'),
+    ('Distribuidora Tiloarque', 'LOGISTICA', 'DESTINO'), ('Distribuidora San Pedro Sula', 'LOGISTICA', 'DESTINO'),
+    ('Distribuidora Choluteca', 'LOGISTICA', 'DESTINO'), ('Cliente Demo', 'LOGISTICA', 'DESTINO'),
+    ('Frontera Guatemala (demo)', 'IMPO_EXPO', 'ORIGEN'), ('Planta de Proceso Sosoa', 'IMPO_EXPO', 'DESTINO'),
+    ('Planta ABA Granel', 'IMPO_EXPO', 'DESTINO')
+) AS x (ubicacion, proceso, rol)
+JOIN ubicacion u ON u.nombre = x.ubicacion
+JOIN proceso p   ON p.codigo = x.proceso;
+
+-- Viajes en ruta de ejemplo (coherentes con las reglas)
+INSERT INTO viaje (proceso_id, motorista_id, unidad_id, origen_id, destino_id, salida_en, observaciones)
+SELECT p.id, m.id, un.id, o.id, d.id, now() - x.hace, x.obs
+FROM (VALUES
+    ('GRANEL',     '0000-0000-00001', 'DEMO-1001', 'Planta ABA Granel',          'Granja Demo 1',                interval '95 minutes',  'Alimento engorde'),
+    ('GRANEL',     '0000-0000-00002', 'DEMO-1002', 'Planta ABA Granel',          'Cliente Demo',                 interval '40 minutes',  NULL),
+    ('POLLO_VIVO', '0000-0000-00003', 'DEMO-2003', 'Granja Demo 1',              'Planta de Proceso Sosoa',      interval '70 minutes',  NULL),
+    ('POLLO_VIVO', '0000-0000-00004', 'DEMO-2004', 'Granja Demo 2',              'Planta de Proceso Sosoa',      interval '25 minutes',  NULL),
+    ('INCUBADORA', '0000-0000-00005', 'DEMO-3005', 'Incubadora Comayagua',       'Granja Demo 2',                interval '50 minutes',  'Pollitos'),
+    ('BUQUE',      '0000-0000-00001', 'DEMO-1006', 'Terminal TEH Puerto Cortés', 'Planta ABA Granel',            interval '35 minutes',  'Soya'),
+    ('ALDESA',     '0000-0000-00003', 'DEMO-2007', 'Bodega Coalsa 2',            'Planta ABA Granel',            interval '15 minutes',  'DDGS'),
+    ('LOGISTICA',  '0000-0000-00006', 'DEMO-3008', 'Planta de Proceso Sosoa',    'Distribuidora San Pedro Sula', interval '120 minutes', NULL),
+    ('LOGISTICA',  '0000-0000-00005', 'DEMO-3009', 'Distribuidora Tiloarque',    'Cliente Demo',                 interval '30 minutes',  NULL),
+    ('IMPO_EXPO',  '0000-0000-00002', 'DEMO-1010', 'Frontera Guatemala (demo)',  'Planta de Proceso Sosoa',      interval '200 minutes', 'Importación demo')
+) AS x (proceso, dni, placa, origen, destino, hace, obs)
+JOIN proceso p    ON p.codigo  = x.proceso
+JOIN motorista m  ON m.dni     = x.dni
+JOIN unidad un    ON un.placa  = x.placa
+JOIN ubicacion o  ON o.nombre  = x.origen
+JOIN ubicacion d  ON d.nombre  = x.destino;
+
+-- Algunos viajes ya finalizados (para el historial), con una detención cada uno
+WITH nuevos AS (
+    INSERT INTO viaje (proceso_id, motorista_id, unidad_id, origen_id, destino_id, estado_viaje_id,
+                       salida_en, llegada_en, observaciones, observacion_final)
+    SELECT p.id, m.id, un.id, o.id, d.id, 2, now() - x.salida, now() - x.llegada, NULL, x.fin
+    FROM (VALUES
+        ('GRANEL',     '0000-0000-00001', 'TCB-1028',  'Planta ABA Granel',       'Granja Demo 2',                interval '2 days',  interval '2 days' - interval '3 hours', 'Sin novedad'),
+        ('POLLO_VIVO', '0000-0000-00004', 'DEMO-2004', 'Granja Demo 1',           'Planta de Proceso Sosoa',      interval '1 day',   interval '1 day' - interval '2 hours',  'Llegó con retraso por lluvia'),
+        ('LOGISTICA',  '0000-0000-00006', 'DEMO-3008', 'Planta de Proceso Sosoa', 'Distribuidora Choluteca',      interval '5 hours', interval '1 hour',                      NULL)
+    ) AS x (proceso, dni, placa, origen, destino, salida, llegada, fin)
+    JOIN proceso p    ON p.codigo  = x.proceso
+    JOIN motorista m  ON m.dni     = x.dni
+    JOIN unidad un    ON un.placa  = x.placa
+    JOIN ubicacion o  ON o.nombre  = x.origen
+    JOIN ubicacion d  ON d.nombre  = x.destino
+    RETURNING id, salida_en
+)
+INSERT INTO detencion (viaje_id, inicio_en, fin_en, motivo)
+SELECT id, salida_en + interval '40 minutes', salida_en + interval '52 minutes', 'Demo: revisión en retén'
+FROM nuevos;
+
+-- Umbrales propios de ejemplo (Pollo Vivo es más estricto)
 INSERT INTO umbral_detencion (proceso_id, minutos, mensaje) VALUES
-    ((SELECT id FROM proceso WHERE codigo = 'POLLO_VIVO'), 3,  'Pollo vivo: llamar al motorista (riesgo de asfixia)'),
-    ((SELECT id FROM proceso WHERE codigo = 'POLLO_VIVO'), 8,  'Pollo vivo: llamar al coordinador de seguridad de la zona');
+    ((SELECT id FROM proceso WHERE codigo = 'POLLO_VIVO'), 3, 'Pollo vivo: llamar al motorista (riesgo de asfixia)'),
+    ((SELECT id FROM proceso WHERE codigo = 'POLLO_VIVO'), 8, 'Pollo vivo: llamar al coordinador de seguridad de la zona');

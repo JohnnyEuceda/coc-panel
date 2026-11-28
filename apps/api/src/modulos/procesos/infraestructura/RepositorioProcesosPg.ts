@@ -1,42 +1,42 @@
-import type { Consultor } from '../../../shared/infraestructura/db/BaseDeDatos';
-import type { Proceso } from '../dominio/Proceso';
+import type { BaseDeDatos } from '../../../shared/infraestructura/db/BaseDeDatos';
+import type { DatosProceso, Proceso } from '../dominio/Proceso';
 import type { RepositorioProcesos } from '../dominio/RepositorioProcesos';
 
-interface FilaProceso {
-  id: number;
-  codigo: string;
-  nombre: string;
-  color: string;
-  plantilla_bitacora: string | null;
-  orden: number;
-  grupo_id: number | null;
-  grupo_codigo: string | null;
-  grupo_nombre: string | null;
-}
-
 export class RepositorioProcesosPg implements RepositorioProcesos {
-  constructor(private readonly db: Consultor) {}
+  constructor(private readonly db: BaseDeDatos) {}
 
-  async listarActivos(): Promise<Proceso[]> {
-    const filas = await this.db.consultar<FilaProceso>(`
-      SELECT p.id, p.codigo, p.nombre, p.color, p.plantilla_bitacora, p.orden,
-             g.id AS grupo_id, g.codigo AS grupo_codigo, g.nombre AS grupo_nombre
-      FROM proceso p
-      LEFT JOIN grupo_informe g ON g.id = p.grupo_informe_id
-      WHERE p.activo
-      ORDER BY g.orden NULLS LAST, p.orden, p.nombre`);
+  listar(incluirInactivos: boolean): Promise<Proceso[]> {
+    return this.db.consultar<Proceso>(
+      `SELECT id, codigo, nombre, color, activo, orden
+       FROM proceso
+       WHERE activo OR $1
+       ORDER BY orden, nombre`,
+      [incluirInactivos],
+    );
+  }
 
-    return filas.map((f) => ({
-      id: f.id,
-      codigo: f.codigo,
-      nombre: f.nombre,
-      color: f.color,
-      plantillaBitacora: f.plantilla_bitacora,
-      orden: f.orden,
-      grupo:
-        f.grupo_id === null
-          ? null
-          : { id: f.grupo_id, codigo: f.grupo_codigo ?? '', nombre: f.grupo_nombre ?? '' },
-    }));
+  async crear(d: DatosProceso): Promise<number> {
+    const [fila] = await this.db.consultar<{ id: number }>(
+      `INSERT INTO proceso (nombre, color, activo, orden)
+       VALUES ($1, $2, $3, (SELECT COALESCE(MAX(orden), 0) + 10 FROM proceso))
+       RETURNING id`,
+      [d.nombre, d.color, d.activo],
+    );
+    return fila!.id;
+  }
+
+  async actualizar(id: number, d: DatosProceso): Promise<boolean> {
+    const filas = await this.db.consultar(
+      'UPDATE proceso SET nombre = $2, color = $3, activo = $4 WHERE id = $1 RETURNING id',
+      [id, d.nombre, d.color, d.activo],
+    );
+    return filas.length > 0;
+  }
+
+  async eliminar(id: number): Promise<boolean> {
+    // Las reglas de umbral, pestañas y autorizaciones se borran en cascada;
+    // si hay viajes o unidades, la llave foránea lo impide (→ Conflicto).
+    const filas = await this.db.consultar('DELETE FROM proceso WHERE id = $1 RETURNING id', [id]);
+    return filas.length > 0;
   }
 }

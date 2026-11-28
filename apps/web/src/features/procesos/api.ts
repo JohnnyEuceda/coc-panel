@@ -1,6 +1,10 @@
 import { pedir } from '../../shared/api/http';
-import type { Proceso } from './tipos';
+import type { DatosProceso, Proceso } from './tipos';
 
 export const apiProcesos = {
-  listar: () => pedir<Proceso[]>('/procesos'),
+  /** Incluye los inactivos (la pantalla decide cuáles mostrar). */
+  listar: () => pedir<Proceso[]>('/procesos?incluirInactivos=true'),
+  crear: (datos: DatosProceso) => pedir<{ id: number }>('/procesos', { metodo: 'POST', cuerpo: datos }),
+  actualizar: (id: number, datos: DatosProceso) => pedir<void>(`/procesos/${id}`, { metodo: 'PUT', cuerpo: datos }),
+  eliminar: (id: number) => pedir<void>(`/procesos/${id}`, { metodo: 'DELETE' }),
 };

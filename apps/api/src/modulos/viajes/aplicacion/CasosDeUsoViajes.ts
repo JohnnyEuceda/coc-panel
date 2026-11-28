@@ -1,0 +1,114 @@
+import { NoEncontrado } from '../../../shared/dominio/errores';
+import type { Reloj } from '../../../shared/dominio/Reloj';
+import { textoOpcional } from '../../../shared/dominio/validacion';
+import {
+  validarCoherencia,
+  validarEdicionViaje,
+  validarNuevoViaje,
+  validarPuedeFinalizar,
+  type DatosEdicionViaje,
+  type FiltroHistorial,
+  type FiltroViajes,
+  type NuevoViaje,
+  type PaginaHistorial,
+  type ViajeDetalle,
+  type ViajeEditable,
+} from '../dominio/Viaje';
+import type { ConsultaReglasViaje, RepositorioViajes } from '../dominio/RepositorioViajes';
+
+const noExiste = (id: number) => new NoEncontrado(`No existe el viaje ${id}.`);
+
+/** Viajes de los procesos seleccionados, ordenados por proceso y salida. */
+export class ListarViajes {
+  constructor(private readonly repositorio: RepositorioViajes) {}
+
+  async ejecutar(filtro: FiltroViajes): Promise<ViajeDetalle[]> {
+    if (filtro.procesoIds.length === 0) return [];
+    return this.repositorio.listar(filtro);
+  }
+}
+
+export class ConsultarHistorial {
+  constructor(private readonly repositorio: RepositorioViajes) {}
+
+  ejecutar(filtro: FiltroHistorial): Promise<PaginaHistorial> {
+    return this.repositorio.historial(filtro);
+  }
+}
+
+export class ObtenerViaje {
+  constructor(private readonly repositorio: RepositorioViajes) {}
+
+  async ejecutar(id: number): Promise<ViajeEditable> {
+    const viaje = await this.repositorio.obtener(id);
+    if (!viaje) throw noExiste(id);
+    return viaje;
+  }
+}
+
+export class RegistrarViaje {
+  constructor(
+    private readonly repositorio: RepositorioViajes,
+    private readonly reglas: ConsultaReglasViaje,
+    private readonly reloj: Reloj,
+  ) {}
+
+  async ejecutar(viaje: NuevoViaje): Promise<{ id: number }> {
+    const limpio = { ...viaje, observaciones: textoOpcional(viaje.observaciones, 'Las observaciones', 500) };
+    validarNuevoViaje(limpio, this.reloj.ahora());
+    validarCoherencia(limpio, await this.reglas.hechos(limpio));
+    return { id: await this.repositorio.registrar(limpio) };
+  }
+}
+
+export class ActualizarViaje {
+  constructor(
+    private readonly repositorio: RepositorioViajes,
+    private readonly reglas: ConsultaReglasViaje,
+    private readonly reloj: Reloj,
+  ) {}
+
+  async ejecutar(id: number, datos: DatosEdicionViaje): Promise<void> {
+    const actual = await this.repositorio.obtener(id);
+    if (!actual) throw noExiste(id);
+
+    const limpio = validarEdicionViaje(
+      {
+        ...datos,
+        observaciones: textoOpcional(datos.observaciones, 'Las observaciones', 500),
+        observacionFinal: textoOpcional(datos.observacionFinal, 'El comentario final', 500),
+      },
+      actual.estado,
+      this.reloj.ahora(),
+    );
+    validarCoherencia(limpio, await this.reglas.hechos(limpio), actual);
+    await this.repositorio.actualizar(id, limpio);
+  }
+}
+
+export class FinalizarViaje {
+  constructor(
+    private readonly repositorio: RepositorioViajes,
+    private readonly reloj: Reloj,
+  ) {}
+
+  async ejecutar(id: number, observacionFinal: string | null): Promise<void> {
+    const estado = await this.repositorio.obtenerEstado(id);
+    if (estado === null) throw noExiste(id);
+    validarPuedeFinalizar(estado);
+    await this.repositorio.finalizar(
+      id,
+      this.reloj.ahora(),
+      textoOpcional(observacionFinal, 'El comentario final', 500),
+    );
+  }
+}
+
+/** Borra el viaje y sus detenciones. */
+export class EliminarViaje {
+  constructor(private readonly repositorio: RepositorioViajes) {}
+
+  async ejecutar(id: number): Promise<void> {
+    if (!(await this.repositorio.eliminar(id))) throw noExiste(id);
+  }
+}

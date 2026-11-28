@@ -10,6 +10,8 @@ const esquemaEntorno = z.object({
     .enum(['true', 'false'])
     .default('false')
     .transform((v) => v === 'true'),
+  /** Zona horaria para "hoy", "esta semana", filtros por fecha, etc. */
+  ZONA_HORARIA: z.string().default('America/Tegucigalpa'),
   LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace']).default('info'),
 });
 

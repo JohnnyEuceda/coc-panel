@@ -1,0 +1,256 @@
+import { useEffect, useState } from 'react';
+import { useCarga } from '../../shared/hooks/useCarga';
+import { formatearFechaHora, formatearMinutos } from '../../shared/lib/formato';
+import { compararTexto } from '../../shared/lib/texto';
+import { InsigniaProceso } from '../../shared/ui/Estado';
+import { apiEmpresas } from '../empresas/api';
+import { apiMotoristas } from '../motoristas/api';
+import type { Proceso } from '../procesos/tipos';
+import { apiViajes } from './api';
+import { FormularioViaje } from './FormularioViaje';
+import type { FiltroHistorial, Viaje } from './tipos';
+
+const LIMITE = 50;
+
+const FILTRO_VACIO: FiltroHistorial = {
+  procesoId: '',
+  motoristaId: '',
+  empresaId: '',
+  unidad: '',
+  salidaDesde: '',
+  salidaHasta: '',
+  llegadaDesde: '',
+  llegadaHasta: '',
+  detenciones: 'todas',
+};
+
+interface Props {
+  procesos: Proceso[];
+  /** Se llama al editar o borrar (para refrescar el resumen). */
+  onCambio: () => void;
+}
+
+/** Historial de viajes finalizados con filtros, edición y borrado. */
+export function VistaHistorial({ procesos, onCambio }: Props) {
+  const [filtro, setFiltro] = useState<FiltroHistorial>(FILTRO_VACIO);
+  const [filtroAplicado, setFiltroAplicado] = useState<FiltroHistorial>(FILTRO_VACIO);
+  const [pagina, setPagina] = useState(1);
+  const [editando, setEditando] = useState<number | null>(null);
+
+  // Aplica los filtros de texto con una pequeña espera (no consulta en cada tecla).
+  useEffect(() => {
+    const t = window.setTimeout(() => {
+      setFiltroAplicado(filtro);
+      setPagina(1);
+    }, 350);
+    return () => window.clearTimeout(t);
+  }, [filtro]);
+
+  const { datos, error, cargando, recargar } = useCarga(
+    () => apiViajes.historial(filtroAplicado, pagina, LIMITE),
+    JSON.stringify([filtroAplicado, pagina]),
+  );
+  const motoristas = useCarga(() => apiMotoristas.listar()).datos ?? [];
+  const empresas = useCarga(() => apiEmpresas.listar()).datos ?? [];
+
+  const cambiar = (cambio: Partial<FiltroHistorial>) => setFiltro((f) => ({ ...f, ...cambio }));
+  const totalPaginas = datos ? Math.max(1, Math.ceil(datos.total / LIMITE)) : 1;
+
+  const eliminar = async (v: Viaje) => {
+    if (!window.confirm(`¿Borrar el viaje #${v.id} (${v.unidad.placa}) y sus detenciones? No se puede deshacer.`)) return;
+    try {
+      await apiViajes.eliminar(v.id);
+      await recargar();
+      onCambio();
+    } catch (e) {
+      window.alert((e as Error).message);
+    }
+  };
+
+  return (
+    <section className="tarjeta">
+      <div className="tarjeta__titulo">
+        <h2>📜 Historial de viajes finalizados</h2>
+        <span className="contadores">
+          {datos ? `${datos.total} viajes` : ''}
+          {cargando && ' · buscando…'}
+        </span>
+      </div>
+
+      <div className="filtros">
+        <label className="campo">
+          <span>Proceso</span>
+          <select value={filtro.procesoId} onChange={(e) => cambiar({ procesoId: e.target.value })}>
+            <option value="">Todos</option>
+            {[...procesos]
+              .sort((a, b) => compararTexto(a.nombre, b.nombre))
+              .map((p) => (
+                <option key={p.id} value={p.id}>
+                  {p.nombre}
+                </option>
+              ))}
+          </select>
+        </label>
+        <label className="campo">
+          <span>Motorista</span>
+          <select value={filtro.motoristaId} onChange={(e) => cambiar({ motoristaId: e.target.value })}>
+            <option value="">Todos</option>
+            {motoristas.map((m) => (
+              <option key={m.id} value={m.id}>
+                {m.nombreCompleto}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="campo">
+          <span>Empresa</span>
+          <select value={filtro.empresaId} onChange={(e) => cambiar({ empresaId: e.target.value })}>
+            <option value="">Todas</option>
+            {empresas.map((e) => (
+              <option key={e.id} value={e.id}>
+                {e.nombre}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="campo">
+          <span>Unidad (placa o reg)</span>
+          <input type="search" value={filtro.unidad} onChange={(e) => cambiar({ unidad: e.target.value })} placeholder="ej. 1028" />
+        </label>
+        <label className="campo">
+          <span>Detenciones</span>
+          <select
+            value={filtro.detenciones}
+            onChange={(e) => cambiar({ detenciones: e.target.value as FiltroHistorial['detenciones'] })}
+          >
+            <option value="todas">Todas</option>
+            <option value="con">Con detenciones</option>
+            <option value="sin">Sin detenciones</option>
+          </select>
+        </label>
+        <label className="campo">
+          <span>Salida desde</span>
+          <input type="date" value={filtro.salidaDesde} onChange={(e) => cambiar({ salidaDesde: e.target.value })} />
+        </label>
+        <label className="campo">
+          <span>Salida hasta</span>
+          <input type="date" value={filtro.salidaHasta} onChange={(e) => cambiar({ salidaHasta: e.target.value })} />
+        </label>
+        <label className="campo">
+          <span>Llegada desde</span>
+          <input type="date" value={filtro.llegadaDesde} onChange={(e) => cambiar({ llegadaDesde: e.target.value })} />
+        </label>
+        <label className="campo">
+          <span>Llegada hasta</span>
+          <input type="date" value={filtro.llegadaHasta} onChange={(e) => cambiar({ llegadaHasta: e.target.value })} />
+        </label>
+        <div className="filtros__acciones">
+          <button className="boton boton--fantasma" onClick={() => setFiltro(FILTRO_VACIO)}>
+            Limpiar filtros
+          </button>
+        </div>
+      </div>
+
+      {error && <p className="error">{error}</p>}
+
+      {datos && datos.viajes.length === 0 && <p className="vacio">No hay viajes finalizados con esos filtros.</p>}
+
+      {datos && datos.viajes.length > 0 && (
+        <div className="tabla-contenedor">
+          <table className="tabla">
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Proceso</th>
+                <th>Unidad</th>
+                <th>Motorista</th>
+                <th>Ruta</th>
+                <th>Salida</th>
+                <th>Llegada</th>
+                <th>Duración</th>
+                <th>Detenciones</th>
+                <th>Observaciones</th>
+                <th aria-label="Acciones" />
+              </tr>
+            </thead>
+            <tbody>
+              {datos.viajes.map((v) => {
+                const minutos = v.llegadaEn ? (Date.parse(v.llegadaEn) - Date.parse(v.salidaEn)) / 60_000 : 0;
+                return (
+                  <tr key={v.id}>
+                    <td className="mono sub">{v.id}</td>
+                    <td>
+                      <InsigniaProceso nombre={v.proceso.nombre} color={v.proceso.color} />
+                    </td>
+                    <td>
+                      <strong>{v.unidad.placa}</strong>
+                      <small className="sub">
+                        {v.unidad.registro ? `Reg ${v.unidad.registro} · ` : ''}
+                        {v.empresa.nombre}
+                      </small>
+                    </td>
+                    <td>{v.motorista.nombre}</td>
+                    <td>
+                      {v.origen.nombre} → {v.destino.nombre}
+                    </td>
+                    <td className="nowrap">{formatearFechaHora(v.salidaEn)}</td>
+                    <td className="nowrap">{formatearFechaHora(v.llegadaEn)}</td>
+                    <td className="nowrap">{formatearMinutos(minutos)}</td>
+                    <td className="nowrap">
+                      {v.detenciones.cantidad > 0 ? (
+                        <span className="texto-aviso">
+                          ⏸ {v.detenciones.cantidad} · {formatearMinutos(v.detenciones.minutos)}
+                        </span>
+                      ) : (
+                        <span className="sub">—</span>
+                      )}
+                    </td>
+                    <td>
+                      {v.observaciones && <small className="sub">{v.observaciones}</small>}
+                      {v.observacionFinal && <small className="sub">🏁 {v.observacionFinal}</small>}
+                    </td>
+                    <td className="acciones">
+                      <button className="boton boton--fantasma" onClick={() => setEditando(v.id)} title="Editar">
+                        ✎
+                      </button>
+                      <button className="boton boton--fantasma" onClick={() => eliminar(v)} title="Borrar">
+                        🗑
+                      </button>
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      )}
+
+      {datos && datos.total > LIMITE && (
+        <div className="paginacion">
+          <button className="boton boton--fantasma" disabled={pagina <= 1} onClick={() => setPagina((p) => p - 1)}>
+            ← Anterior
+          </button>
+          <span>
+            Página {pagina} de {totalPaginas}
+          </span>
+          <button className="boton boton--fantasma" disabled={pagina >= totalPaginas} onClick={() => setPagina((p) => p + 1)}>
+            Siguiente →
+          </button>
+        </div>
+      )}
+
+      {editando !== null && (
+        <FormularioViaje
+          procesos={procesos}
+          viajeId={editando}
+          onCerrar={() => setEditando(null)}
+          onGuardado={() => {
+            setEditando(null);
+            void recargar();
+            onCambio();
+          }}
+        />
+      )}
+    </section>
+  );
+}

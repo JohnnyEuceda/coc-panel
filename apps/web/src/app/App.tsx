@@ -1,131 +1,136 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useAhora } from '../shared/hooks/useAhora';
-import { usePersistente } from '../shared/hooks/usePersistente';
-import {
-  notificacionesDisponibles,
-  pedirPermisoNotificaciones,
-  prepararAudio,
-} from '../shared/lib/avisos';
+import { useTema } from '../shared/hooks/useTema';
+import { notificacionesDisponibles, pedirPermisoNotificaciones, prepararAudio } from '../shared/lib/avisos';
 import { apiDetenciones } from '../features/detenciones/api';
-import { ConfiguracionUmbrales } from '../features/detenciones/ConfiguracionUmbrales';
 import { PanelAlertas } from '../features/detenciones/PanelAlertas';
 import type { UmbralConfigurado } from '../features/detenciones/tipos';
 import { useAlertasDetencion } from '../features/detenciones/useAlertasDetencion';
+import { apiGrupos, type Grupo } from '../features/grupos/api';
+import type { PestanaActiva } from '../features/grupos/PestanasGrupos';
+import { VistaMotoristas } from '../features/motoristas/VistaMotoristas';
 import { apiProcesos } from '../features/procesos/api';
-import { SelectorProcesos } from '../features/procesos/SelectorProcesos';
 import type { Proceso } from '../features/procesos/tipos';
-import { apiViajes } from '../features/viajes/api';
+import { apiResumen, type Resumen } from '../features/resumen/TarjetasResumen';
 import { FormularioViaje } from '../features/viajes/FormularioViaje';
-import { TablaViajes } from '../features/viajes/TablaViajes';
-import type { Viaje } from '../features/viajes/tipos';
 import { useViajes } from '../features/viajes/useViajes';
+import { VistaHistorial } from '../features/viajes/VistaHistorial';
+import { VistaCatalogos } from './VistaCatalogos';
+import { VistaConfiguracion } from './VistaConfiguracion';
+import { VistaMonitoreo } from './VistaMonitoreo';
 
-type Modal = 'viaje' | 'umbrales' | null;
+type Vista = 'monitoreo' | 'historial' | 'motoristas' | 'catalogos' | 'configuracion';
+
+const VISTAS: { id: Vista; etiqueta: string }[] = [
+  { id: 'monitoreo', etiqueta: '🛰️ Monitoreo' },
+  { id: 'historial', etiqueta: '📜 Historial' },
+  { id: 'motoristas', etiqueta: '👤 Motoristas' },
+  { id: 'catalogos', etiqueta: '🚛 Catálogos' },
+  { id: 'configuracion', etiqueta: '⚙️ Configuración' },
+];
+
+const REFRESCO_RESUMEN_MS = 30_000;
 
 /**
- * Capa de aplicación del frontend: compone las features. Cada feature
- * (procesos, viajes, detenciones) vive en su carpeta y no conoce esta pantalla.
+ * Capa de aplicación del frontend: carga lo compartido (procesos, grupos,
+ * umbrales, viajes en ruta), mantiene las alertas activas en cualquier
+ * pantalla y compone las vistas de cada feature.
  */
 export function App() {
+  const [tema, alternarTema] = useTema();
+  const [vista, setVista] = useState<Vista>('monitoreo');
+  const [pestana, setPestana] = useState<PestanaActiva>('todos');
   const [procesos, setProcesos] = useState<Proceso[]>([]);
+  const [grupos, setGrupos] = useState<Grupo[]>([]);
   const [umbrales, setUmbrales] = useState<UmbralConfigurado[]>([]);
-  const [seleccion, setSeleccion] = usePersistente<number[]>('coc.procesos.seleccionados', []);
+  const [resumen, setResumen] = useState<Resumen | null>(null);
   const [errorGeneral, setErrorGeneral] = useState<string | null>(null);
-  const [ocupado, setOcupado] = useState<number | null>(null);
-  const [modal, setModal] = useState<Modal>(null);
+  const [nuevoViaje, setNuevoViaje] = useState(false);
   const [permiso, setPermiso] = useState<NotificationPermission | 'no-disponible'>(
     notificacionesDisponibles() ? Notification.permission : 'no-disponible',
   );
 
-  useEffect(() => {
-    Promise.all([apiProcesos.listar(), apiDetenciones.listarUmbrales()]).then(
-      ([p, u]) => {
-        setProcesos(p);
-        setUmbrales(u);
-      },
-      (e: Error) => setErrorGeneral(`No se pudo conectar con la API: ${e.message}`),
-    );
+  const cargarProcesos = useCallback(async () => {
+    try {
+      setProcesos(await apiProcesos.listar());
+    } catch (e) {
+      setErrorGeneral(`No se pudo conectar con la API: ${(e as Error).message}`);
+    }
   }, []);
 
-  // Solo ids que existan (por si se desactivó un proceso guardado en la selección).
-  const seleccionValida = useMemo(
-    () => seleccion.filter((id) => procesos.some((p) => p.id === id)),
-    [seleccion, procesos],
-  );
+  const cargarResumen = useCallback(async () => {
+    try {
+      setResumen(await apiResumen.obtener());
+    } catch {
+      /* el resumen no es crítico */
+    }
+  }, []);
 
-  const { viajes, desfaseMs, cargando, error, recargar } = useViajes(seleccionValida);
+  useEffect(() => {
+    void cargarProcesos();
+    void cargarResumen();
+    apiGrupos.listar().then(setGrupos, () => undefined);
+    apiDetenciones.listarUmbrales().then(setUmbrales, () => undefined);
+    const intervalo = window.setInterval(() => void cargarResumen(), REFRESCO_RESUMEN_MS);
+    return () => window.clearInterval(intervalo);
+  }, [cargarProcesos, cargarResumen]);
+
+  // Las alertas vigilan TODOS los procesos activos, en cualquier pantalla.
+  const idsActivos = useMemo(() => procesos.filter((p) => p.activo).map((p) => p.id), [procesos]);
+  const { viajes, desfaseMs, cargando, error, recargar } = useViajes(idsActivos);
   const ahora = useAhora(desfaseMs);
   const { alertas, descartar, descartarDeViaje } = useAlertasDetencion(viajes, umbrales, ahora);
 
-  const ejecutar = useCallback(
-    async (viaje: Viaje, accion: () => Promise<unknown>) => {
-      prepararAudio(); // el primer clic habilita el sonido de las alertas
-      setOcupado(viaje.id);
-      setErrorGeneral(null);
-      try {
-        await accion();
-        await recargar();
-      } catch (e) {
-        setErrorGeneral((e as Error).message);
-      } finally {
-        setOcupado(null);
-      }
-    },
-    [recargar],
-  );
+  const alCambiar = useCallback(async () => {
+    await Promise.all([recargar(), cargarResumen()]);
+  }, [recargar, cargarResumen]);
 
-  const detener = (v: Viaje) => ejecutar(v, () => apiDetenciones.iniciar(v.id));
-
-  const reanudar = (v: Viaje) =>
-    ejecutar(v, async () => {
-      if (!v.detencionActiva) return;
-      const motivo = window.prompt(`¿Motivo de la detención de ${v.unidad.placa}? (opcional)`) ?? undefined;
-      await apiDetenciones.finalizar(v.detencionActiva.id, motivo);
-      descartarDeViaje(v.id);
-    });
-
-  const finalizar = (v: Viaje) => {
-    if (!window.confirm(`¿Marcar el viaje de ${v.unidad.placa} como finalizado (llegó a destino)?`)) return;
-    void ejecutar(v, async () => {
-      await apiViajes.finalizar(v.id);
-      descartarDeViaje(v.id);
-    });
-  };
-
-  const detenidos = viajes.filter((v) => v.detencionActiva).length;
+  const procesoSugerido = typeof pestana === 'number' ? grupos.find((g) => g.id === pestana)?.procesoIds : undefined;
 
   return (
     <div className="app" onClick={prepararAudio}>
       <header className="cabecera">
-        <div>
+        <div className="cabecera__marca">
           <h1>🛰️ COC Panel</h1>
-          <span className="cabecera__sub">Centro de Operaciones y Control · Monitoreo de viajes</span>
+          <span className="cabecera__sub">Centro de Operaciones y Control</span>
         </div>
-        <div className="cabecera__lado">
-          <span className="reloj mono">
-            {new Date(ahora).toLocaleTimeString('es-HN', { hour12: false })}
-          </span>
-          {permiso === 'default' && (
+        <nav className="navegacion" aria-label="Secciones">
+          {VISTAS.map((v) => (
             <button
-              className="boton boton--secundario"
-              onClick={async () => setPermiso(await pedirPermisoNotificaciones())}
+              key={v.id}
+              className={`navegacion__item ${vista === v.id ? 'navegacion__item--activo' : ''}`}
+              onClick={() => setVista(v.id)}
+              aria-current={vista === v.id ? 'page' : undefined}
             >
-              🔔 Activar notificaciones
+              {v.etiqueta}
+            </button>
+          ))}
+        </nav>
+        <div className="cabecera__lado">
+          <span className="reloj mono">{new Date(ahora).toLocaleTimeString('es-HN', { hour12: false })}</span>
+          {permiso === 'default' && (
+            <button className="boton boton--secundario" onClick={async () => setPermiso(await pedirPermisoNotificaciones())}>
+              🔔 Notificaciones
             </button>
           )}
-          <button className="boton boton--secundario" onClick={() => setModal('umbrales')}>
-            ⏱ Tiempos
+          <button
+            className="boton boton--secundario"
+            onClick={alternarTema}
+            title={tema === 'claro' ? 'Cambiar a modo noche' : 'Cambiar a modo día'}
+            aria-label="Cambiar tema"
+          >
+            {tema === 'claro' ? '🌙' : '☀️'}
           </button>
-          <button className="boton" onClick={() => setModal('viaje')} disabled={procesos.length === 0}>
-            ➕ Registrar viaje
+          <button className="boton" onClick={() => setNuevoViaje(true)} disabled={procesos.length === 0}>
+            🚚 Nuevo viaje
           </button>
         </div>
       </header>
 
       <main className="contenido">
-        {errorGeneral && (
+        {(errorGeneral || error) && (
           <p className="error error--barra" role="alert">
-            {errorGeneral}
+            {errorGeneral ?? error}
             <button className="boton boton--fantasma" onClick={() => setErrorGeneral(null)}>
               ✕
             </button>
@@ -134,51 +139,48 @@ export function App() {
 
         <PanelAlertas alertas={alertas} onDescartar={descartar} />
 
-        <SelectorProcesos procesos={procesos} seleccionados={seleccionValida} onCambiar={setSeleccion} />
-
-        <section className="tarjeta">
-          <div className="tarjeta__titulo">
-            <h2>Viajes en ruta</h2>
-            <span className="contadores">
-              {viajes.length} viajes · <strong className={detenidos ? 'texto-peligro' : ''}>{detenidos} detenidos</strong>
-              {cargando && ' · actualizando…'}
-            </span>
-          </div>
-          {error && <p className="error">{error}</p>}
-          {seleccionValida.length === 0 ? (
-            <p className="vacio">Selecciona uno o más procesos (o un grupo) para ver sus viajes.</p>
-          ) : (
-            <TablaViajes
-              viajes={viajes}
-              umbrales={umbrales}
-              ahora={ahora}
-              ocupado={ocupado}
-              onDetener={detener}
-              onReanudar={reanudar}
-              onFinalizar={finalizar}
-            />
-          )}
-        </section>
+        {vista === 'monitoreo' && (
+          <VistaMonitoreo
+            procesos={procesos}
+            grupos={grupos}
+            setGrupos={setGrupos}
+            pestana={pestana}
+            setPestana={setPestana}
+            viajes={viajes}
+            umbrales={umbrales}
+            resumen={resumen}
+            ahora={ahora}
+            cargando={cargando}
+            onCambio={alCambiar}
+            onDescartarAlertas={descartarDeViaje}
+            onError={setErrorGeneral}
+          />
+        )}
+        {vista === 'historial' && <VistaHistorial procesos={procesos} onCambio={() => void alCambiar()} />}
+        {vista === 'motoristas' && <VistaMotoristas procesos={procesos} />}
+        {vista === 'catalogos' && <VistaCatalogos procesos={procesos} />}
+        {vista === 'configuracion' && (
+          <VistaConfiguracion
+            procesos={procesos}
+            umbrales={umbrales}
+            onProcesosCambiados={async () => {
+              await cargarProcesos();
+              await alCambiar();
+            }}
+            onUmbralesGuardados={setUmbrales}
+          />
+        )}
       </main>
 
-      {modal === 'viaje' && (
+      {nuevoViaje && (
         <FormularioViaje
           procesos={procesos}
-          procesoSugerido={seleccionValida.length === 1 ? seleccionValida[0]! : null}
-          onCerrar={() => setModal(null)}
-          onRegistrado={() => {
-            setModal(null);
-            void recargar();
+          procesoSugerido={procesoSugerido?.length === 1 ? procesoSugerido[0] : null}
+          onCerrar={() => setNuevoViaje(false)}
+          onGuardado={() => {
+            setNuevoViaje(false);
+            void alCambiar();
           }}
-        />
-      )}
-
-      {modal === 'umbrales' && (
-        <ConfiguracionUmbrales
-          procesos={procesos}
-          umbrales={umbrales}
-          onGuardado={(u) => setUmbrales(u)}
-          onCerrar={() => setModal(null)}
         />
       )}
     </div>

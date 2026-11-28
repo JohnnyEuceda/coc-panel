@@ -5,6 +5,79 @@ Tipos: ✨ nuevo · 🔧 cambio · 🐛 corrección · 🗃️ base de datos · 
 
 ---
 
+## [0.2.0] · 2026-11-28 · Catálogos editables, reglas de viaje, historial y modo noche
+
+**Pedido por:** Johnny Euceda (CMR-06).
+
+### ✨ Nuevo
+- **Navegación por secciones:** 🛰️ Monitoreo · 📜 Historial · 👤 Motoristas · 🚛 Catálogos · ⚙️ Configuración.
+- **Modo día / noche** (🌙 / ☀️). Se guarda en el equipo y al inicio sigue la preferencia del sistema.
+- **Pestañas de grupos:**
+  - "Todos" es la vista principal al cargar; ahí los chips solo filtran.
+  - Con **＋ Nuevo grupo** se crean pestañas sin límite. Se renombran con doble clic o ✎, y se eliminan.
+  - En una pestaña, los chips **guardan** qué procesos incluye.
+  - Un grupo nuevo empieza vacío: aparece el letrero "Selecciona los procesos" y la fila de chips se resalta unos segundos.
+- **Tarjetas de resumen:**
+  - Totales: en ruta, detenidos, hoy, semana, mes y año.
+  - Una tarjeta por proceso de la pestaña actual.
+  - Se pueden ocultar.
+- **🚚 Nuevo viaje** (antes "Registrar viaje"):
+  - Los procesos salen en orden alfabético.
+  - Al elegir el proceso solo aparecen sus motoristas, unidades, orígenes y destinos.
+  - Motorista y unidad se filtran entre sí por empresa.
+  - **Buscador de unidad** por placa o registro: con "1028" aparecen TCB-1028, Reg 1028, etc. Se maneja con flechas y Enter.
+- **Editar viaje** (✎), tanto en ruta como finalizado.
+- **🏁 Llegó a destino**: diálogo con comentario final opcional.
+- **📜 Historial de viajes finalizados:**
+  - Filtros: proceso, motorista, empresa, unidad (placa o registro), con o sin detenciones, rango de salida y rango de llegada.
+  - Columnas: duración, cantidad y minutos de detención, comentarios.
+  - Acciones: editar y borrar. Paginado de 50 en 50.
+- **👤 Motoristas:**
+  - Datos: primer y segundo nombre, primer y segundo apellido, DNI, teléfono y empresa.
+  - Procesos autorizados: al menos uno y solo de los que atiende su empresa.
+  - Estado Activo / Inactivo.
+  - **Lista negra** con motivo e historial: un motorista bloqueado no aparece al crear viajes.
+- **🚛 Catálogos:**
+  - **Unidades:** placa, registro interno opcional, tipo, empresa y un solo proceso.
+  - **Empresas:** nombre y procesos a los que da transporte.
+  - **Planteles:** nombre y, por cada proceso, si es Origen y/o Destino.
+  - Todos tienen estado Activo / Inactivo.
+- **⚙️ Configuración:**
+  - **Procesos:** crear, renombrar, activar o desactivar y borrar. El color se elige con una **paleta de 16 tonos**, por **código hexadecimal** o con la **rueda de color**.
+  - **Tiempos del cronómetro:** se movieron aquí desde el botón ⏱.
+- **Alertas globales:** suenan aunque estés en otra sección.
+
+### 🔧 Cambios
+- Se quitó el enlace "📄 Excel de hoy" de la interfaz. La plantilla sigue guardada en la base para retomarla después.
+- Se quitó el botón "Ninguno"; ahora un grupo nuevo cumple esa función.
+- "▶ Reanudó": si cancelas la pregunta del motivo, la detención **no** se cierra (evita cierres por clic accidental).
+- Los mensajes de duplicado son claros ("Ya existe un motorista con ese DNI", etc.). Borrar algo en uso responde "desactívalo en su lugar".
+
+### 🗃️ Base de datos (migración 002)
+- `grupo_informe` → `grupo` (pestañas del usuario) + `grupo_proceso` (N:M).
+- `proveedor` → `empresa` (solo nombre) + `empresa_proceso` (N:M).
+- `motorista`: `nombre1`, `nombre2`, `apellido1`, `apellido2`, `dni` (único) y `telefono` obligatorio. `nombre_completo` es una columna **generada** por la base. Nuevas tablas `motorista_proceso` (N:M) y `motorista_bloqueo` (lista negra con historial; solo un bloqueo abierto por motorista).
+- `unidad.proceso_id` es obligatorio.
+- `ubicacion_proceso`: rol ORIGEN/DESTINO por proceso.
+- `viaje.observacion_final`.
+- Los datos existentes se transforman: los nombres se separan, los procesos se deducen de los viajes y el DNI temporal queda como "PENDIENTE-n".
+- El seed de demo se reescribió para el esquema nuevo: 11 unidades (incluye TCB-1028), motoristas con DNI ficticio, roles de planteles y 3 viajes finalizados con detención para el historial.
+
+### Reglas de negocio nuevas (en el dominio, con pruebas)
+- El motorista debe estar autorizado en el proceso, activo y fuera de lista negra.
+- La unidad debe ser del proceso y estar activa.
+- El motorista y la unidad deben ser de la **misma empresa**.
+- El origen y el destino deben tener ese rol en el proceso.
+- Al editar un viaje viejo, si el motorista o la unidad no cambian, no se revisa su estado actual.
+- Empresa: no se le puede quitar un proceso que usan sus unidades o motoristas.
+
+### ⏳ Pendiente / por confirmar
+- ¿Hay que restringir los **tipos de unidad por proceso** (p. ej. Pollo Vivo solo jaulero)? Hoy cualquier tipo sirve en cualquier proceso.
+- Administrar los tipos de unidad desde la interfaz (hoy vienen del seed).
+- El "Excel de hoy" queda pendiente para retomarlo.
+
+---
+
 ## [0.1.0] · 2026-11-28 · Primera versión: panel de viajes y cronómetro de detención
 
 **Pedido por:** Johnny Euceda (CMR-06).

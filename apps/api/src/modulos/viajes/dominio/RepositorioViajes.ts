@@ -1,9 +1,28 @@
-import type { EstadoViaje, FiltroViajes, NuevoViaje, ViajeDetalle } from './Viaje';
+import type {
+  DatosEdicionViaje,
+  EstadoViaje,
+  FiltroHistorial,
+  FiltroViajes,
+  HechosViaje,
+  NuevoViaje,
+  PaginaHistorial,
+  ViajeDetalle,
+  ViajeEditable,
+} from './Viaje';
 
 export interface RepositorioViajes {
   listar(filtro: FiltroViajes): Promise<ViajeDetalle[]>;
-  registrar(viaje: NuevoViaje): Promise<number>;
+  historial(filtro: FiltroHistorial): Promise<PaginaHistorial>;
+  obtener(id: number): Promise<ViajeEditable | null>;
   obtenerEstado(id: number): Promise<EstadoViaje | null>;
+  registrar(viaje: NuevoViaje): Promise<number>;
+  actualizar(id: number, datos: DatosEdicionViaje): Promise<void>;
   /** Marca el viaje como finalizado y cierra su detención abierta, si la hay. */
-  finalizar(id: number, llegadaEn: Date): Promise<void>;
+  finalizar(id: number, llegadaEn: Date, observacionFinal: string | null): Promise<void>;
+  eliminar(id: number): Promise<boolean>;
+}
+
+/** Hechos de los catálogos que necesitan las reglas de un viaje. */
+export interface ConsultaReglasViaje {
+  hechos(viaje: NuevoViaje): Promise<HechosViaje>;
 }

@@ -1,15 +1,14 @@
-export interface GrupoInforme {
-  id: number;
-  codigo: string;
-  nombre: string;
-}
-
 export interface Proceso {
   id: number;
-  codigo: string;
+  codigo: string | null;
   nombre: string;
   color: string;
-  grupo: GrupoInforme | null;
-  plantillaBitacora: string | null;
+  activo: boolean;
   orden: number;
+}
+
+export interface DatosProceso {
+  nombre: string;
+  color: string;
+  activo: boolean;
 }

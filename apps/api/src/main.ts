@@ -7,7 +7,13 @@ import type { ModuloHttp } from './shared/http/ModuloHttp';
 import { crearServidor } from './servidor';
 import { crearModuloCatalogos } from './modulos/catalogos';
 import { crearModuloDetenciones } from './modulos/detenciones';
+import { crearModuloEmpresas } from './modulos/empresas';
+import { crearModuloGrupos } from './modulos/grupos';
+import { crearModuloMotoristas } from './modulos/motoristas';
+import { crearModuloPlanteles } from './modulos/planteles';
 import { crearModuloProcesos } from './modulos/procesos';
+import { crearModuloResumen } from './modulos/resumen';
+import { crearModuloUnidades } from './modulos/unidades';
 import { crearModuloViajes } from './modulos/viajes';
 
 /**
@@ -19,6 +25,7 @@ async function iniciar(): Promise<void> {
   const entorno = leerEntorno();
   const db = crearBaseDeDatos(entorno.DATABASE_URL);
   const reloj = relojDelSistema;
+  const zona = entorno.ZONA_HORARIA;
 
   await migrar(
     db,
@@ -32,9 +39,15 @@ async function iniciar(): Promise<void> {
 
   const modulos: ModuloHttp[] = [
     crearModuloProcesos(db),
+    crearModuloGrupos(db),
+    crearModuloEmpresas(db),
+    crearModuloMotoristas(db, reloj),
+    crearModuloUnidades(db),
+    crearModuloPlanteles(db),
     crearModuloCatalogos(db),
-    crearModuloViajes(db, reloj),
+    crearModuloViajes(db, reloj, zona),
     crearModuloDetenciones(db, reloj),
+    crearModuloResumen(db, zona),
   ];
 
   const app = await crearServidor(modulos, { nivelLog: entorno.LOG_LEVEL });

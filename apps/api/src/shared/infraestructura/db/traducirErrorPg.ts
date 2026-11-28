@@ -6,6 +6,17 @@ interface ErrorPg {
   detail?: string;
 }
 
+/** Mensajes claros para las restricciones de unicidad conocidas. */
+const MENSAJES_DUPLICADO: Record<string, string> = {
+  uq_grupo_nombre: 'Ya existe un grupo con ese nombre.',
+  uq_proceso_nombre: 'Ya existe un proceso con ese nombre.',
+  uq_empresa_nombre: 'Ya existe una empresa con ese nombre.',
+  uq_motorista_dni: 'Ya existe un motorista con ese DNI.',
+  unidad_placa_key: 'Ya existe una unidad con esa placa.',
+  uq_ubicacion_nombre: 'Ya existe un plantel con ese nombre.',
+  uq_umbral_proceso_minutos: 'Ese umbral de minutos ya existe.',
+};
+
 /**
  * Traduce errores de PostgreSQL a errores de dominio, para que las capas
  * superiores no dependan de códigos de Postgres.
@@ -14,12 +25,17 @@ export function traducirErrorPg(error: unknown): unknown {
   const e = error as ErrorPg;
   switch (e?.code) {
     case '23503': // foreign_key_violation
+      // Al borrar: el registro todavía es usado por otro (p. ej. un viaje).
+      if (e.detail?.includes('still referenced')) {
+        return new Conflicto('No se puede borrar porque tiene registros asociados (p. ej. viajes). Desactívalo en su lugar.');
+      }
       return new DatosInvalidos(`Referencia inexistente (${e.constraint ?? 'llave foránea'}).`);
     case '23505': // unique_violation
-      return new Conflicto(`Registro duplicado (${e.constraint ?? 'único'}).`);
+      return new Conflicto(MENSAJES_DUPLICADO[e.constraint ?? ''] ?? `Registro duplicado (${e.constraint ?? 'único'}).`);
     case '23514': // check_violation
       return new DatosInvalidos(`Regla de datos no cumplida (${e.constraint ?? 'check'}).`);
     case '22P02': // invalid_text_representation
+    case '22007': // invalid_datetime_format
       return new DatosInvalidos('Formato de dato inválido.');
     default:
       return error;
