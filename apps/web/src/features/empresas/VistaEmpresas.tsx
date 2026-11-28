@@ -2,6 +2,8 @@ import { useMemo, useState } from 'react';
 import { useCarga } from '../../shared/hooks/useCarga';
 import { EtiquetaEstado, InsigniaProceso, InterruptorActivo } from '../../shared/ui/Estado';
 import { Modal } from '../../shared/ui/Modal';
+import { BotonIcono } from '../../shared/ui/BotonIcono';
+import { IconoAgregar, IconoBorrar, IconoEditar, IconoEmpresas, TAM_ICONO } from '../../shared/ui/iconos';
 import type { Proceso } from '../procesos/tipos';
 import { apiEmpresas, type DatosEmpresa, type Empresa } from './api';
 
@@ -58,9 +60,9 @@ export function VistaEmpresas({ procesos }: { procesos: Proceso[] }) {
   return (
     <section className="tarjeta">
       <div className="tarjeta__titulo">
-        <h2>🏢 Empresas de transporte</h2>
+        <h2>Empresas de transporte</h2>
         <button className="boton" onClick={() => abrir()}>
-          ➕ Nueva empresa
+          <IconoAgregar size={TAM_ICONO} /> Nueva empresa
         </button>
       </div>
       {error && <p className="error">{error}</p>}
@@ -92,12 +94,8 @@ export function VistaEmpresas({ procesos }: { procesos: Proceso[] }) {
                   <EtiquetaEstado activo={e.activo} />
                 </td>
                 <td className="acciones">
-                  <button className="boton boton--fantasma" onClick={() => abrir(e)}>
-                    ✎
-                  </button>
-                  <button className="boton boton--fantasma" onClick={() => eliminar(e)}>
-                    🗑
-                  </button>
+                  <BotonIcono icono={IconoEditar} etiqueta="Editar" onClick={() => abrir(e)} />
+                  <BotonIcono icono={IconoBorrar} etiqueta="Borrar" peligro onClick={() => eliminar(e)} />
                 </td>
               </tr>
             ))}
@@ -108,6 +106,7 @@ export function VistaEmpresas({ procesos }: { procesos: Proceso[] }) {
       {edicion && (
         <Modal
           titulo={edicion.id === null ? 'Nueva empresa' : 'Editar empresa'}
+          icono={IconoEmpresas}
           onCerrar={() => setEdicion(null)}
           ancho={620}
           pie={

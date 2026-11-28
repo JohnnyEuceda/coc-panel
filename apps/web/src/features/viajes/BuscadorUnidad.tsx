@@ -1,5 +1,7 @@
 import { useMemo, useState } from 'react';
 import { coincide } from '../../shared/lib/texto';
+import { BotonIcono } from '../../shared/ui/BotonIcono';
+import { IconoCerrar } from '../../shared/ui/iconos';
 import type { OpcionUnidad } from './tipos';
 
 interface Props {
@@ -39,9 +41,7 @@ export function BuscadorUnidad({ opciones, valor, onCambiar, deshabilitado }: Pr
     return (
       <div className="buscador buscador--elegido">
         <span>{etiqueta(seleccionada)}</span>
-        <button type="button" className="boton boton--fantasma" onClick={() => onCambiar(null)} aria-label="Cambiar unidad">
-          ✕
-        </button>
+        <BotonIcono icono={IconoCerrar} etiqueta="Cambiar unidad" onClick={() => onCambiar(null)} />
       </div>
     );
   }

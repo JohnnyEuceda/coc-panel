@@ -1,12 +1,14 @@
 import { useEffect, useMemo, useState } from 'react';
 import { usePersistente } from '../shared/hooks/usePersistente';
+import { IconoInfo, IconoSeleccionar, TAM_ICONO } from '../shared/ui/iconos';
 import { apiDetenciones } from '../features/detenciones/api';
+import { PanelAlertas } from '../features/detenciones/PanelAlertas';
 import type { UmbralConfigurado } from '../features/detenciones/tipos';
+import type { Alerta } from '../features/detenciones/useAlertasDetencion';
 import { apiGrupos, type Grupo } from '../features/grupos/api';
 import { PestanasGrupos, type PestanaActiva } from '../features/grupos/PestanasGrupos';
 import { SelectorProcesos } from '../features/procesos/SelectorProcesos';
 import type { Proceso } from '../features/procesos/tipos';
-import { TarjetasResumen, type Resumen } from '../features/resumen/TarjetasResumen';
 import { DialogoFinalizar } from '../features/viajes/DialogoFinalizar';
 import { FormularioViaje } from '../features/viajes/FormularioViaje';
 import { TablaViajes } from '../features/viajes/TablaViajes';
@@ -20,7 +22,8 @@ interface Props {
   setPestana: (p: PestanaActiva) => void;
   viajes: Viaje[];
   umbrales: UmbralConfigurado[];
-  resumen: Resumen | null;
+  alertas: Alerta[];
+  onDescartarAlerta: (clave: string) => void;
   ahora: number;
   cargando: boolean;
   onCambio: () => Promise<void>;
@@ -30,21 +33,19 @@ interface Props {
 
 const MS_RESALTADO = 4000;
 
-/** Pantalla principal: resumen, pestañas de grupos, chips y viajes en ruta. */
+/** Pantalla de monitoreo: alertas, pestañas de grupos, chips y viajes en ruta. */
 export function VistaMonitoreo(p: Props) {
-  const { procesos, grupos, pestana, viajes, umbrales, ahora } = p;
+  const { procesos, grupos, pestana, viajes, umbrales, ahora, setPestana } = p;
   const [ocultosEnTodos, setOcultosEnTodos] = usePersistente<number[]>('coc.todos.ocultos', []);
   const [resaltar, setResaltar] = useState(false);
   const [ocupado, setOcupado] = useState<number | null>(null);
   const [editando, setEditando] = useState<number | null>(null);
   const [finalizando, setFinalizando] = useState<Viaje | null>(null);
-  const [verResumen, setVerResumen] = usePersistente('coc.resumen.visible', true);
 
   const activos = useMemo(() => procesos.filter((x) => x.activo), [procesos]);
   const grupo = typeof pestana === 'number' ? grupos.find((g) => g.id === pestana) : undefined;
 
-  // Si la pestaña guardada ya no existe, volver a "Todos".
-  const { setPestana } = p;
+  // Si la pestaña elegida ya no existe, volver a "Todos".
   useEffect(() => {
     if (typeof pestana === 'number' && !grupo) setPestana('todos');
   }, [pestana, grupo, setPestana]);
@@ -82,7 +83,7 @@ export function VistaMonitoreo(p: Props) {
     try {
       const creado = await apiGrupos.crear(nombre);
       p.setGrupos([...grupos, creado]);
-      p.setPestana(creado.id);
+      setPestana(creado.id);
       setResaltar(true);
       window.setTimeout(() => setResaltar(false), MS_RESALTADO);
     } catch (e) {
@@ -106,7 +107,7 @@ export function VistaMonitoreo(p: Props) {
     try {
       await apiGrupos.eliminar(g.id);
       p.setGrupos(grupos.filter((x) => x.id !== g.id));
-      p.setPestana('todos');
+      setPestana('todos');
     } catch (e) {
       p.onError((e as Error).message);
     }
@@ -127,8 +128,8 @@ export function VistaMonitoreo(p: Props) {
   const reanudar = (v: Viaje) =>
     ejecutar(v, async () => {
       if (!v.detencionActiva) return;
-      const motivo = window.prompt(`¿Motivo de la detención de ${v.unidad.placa}? (opcional)`);
-      if (motivo === null) return; // canceló
+      const motivo = window.prompt(`Motivo de la detención de ${v.unidad.placa} (opcional):`);
+      if (motivo === null) return; // canceló: la detención sigue abierta
       await apiDetenciones.finalizar(v.detencionActiva.id, motivo || undefined);
       p.onDescartarAlertas(v.id);
     });
@@ -137,28 +138,27 @@ export function VistaMonitoreo(p: Props) {
 
   return (
     <>
-      <div className="barra-seccion">
-        <button className="boton boton--fantasma" onClick={() => setVerResumen(!verResumen)}>
-          {verResumen ? '▾ Ocultar resumen' : '▸ Ver resumen'}
-        </button>
-      </div>
-      {verResumen && <TarjetasResumen resumen={p.resumen} procesoIds={seleccionados} />}
+      <PanelAlertas alertas={p.alertas} onDescartar={p.onDescartarAlerta} />
 
       <section className="tarjeta selector">
         <PestanasGrupos
           grupos={grupos}
           activa={pestana}
-          onElegir={p.setPestana}
+          onElegir={setPestana}
           onNueva={nuevoGrupo}
           onRenombrar={renombrar}
           onEliminar={eliminarGrupo}
         />
         {(resaltar || sinProcesosEnGrupo) && (
           <p className={`letrero ${resaltar ? 'letrero--animado' : ''}`}>
-            👇 Selecciona los procesos de este grupo
+            <IconoSeleccionar size={TAM_ICONO} /> Selecciona los procesos de este grupo
           </p>
         )}
-        {!grupo && <p className="nota">En "Todos" los chips solo filtran la vista. Crea un grupo para guardar una selección.</p>}
+        {!grupo && (
+          <p className="nota con-icono">
+            <IconoInfo size={14} /> En «Todos» los procesos solo filtran la vista. Crea un grupo para guardar una selección.
+          </p>
+        )}
         <SelectorProcesos
           procesos={activos}
           seleccionados={seleccionados}

@@ -5,6 +5,47 @@ Tipos: ✨ nuevo · 🔧 cambio · 🐛 corrección · 🗃️ base de datos · 
 
 ---
 
+## [0.3.0] · 2026-11-28 · Diseño profesional: menú lateral, iconos, paleta zen y Estadísticas
+
+**Pedido por:** Johnny Euceda (CMR-06). Motivo: las tarjetas de resumen recargaban Monitoreo y los emojis se veían poco profesionales.
+
+### ✨ Nuevo
+- **Menú lateral ocultable**, con las secciones agrupadas en Operación (Monitoreo, Estadísticas, Historial de viajes), Catálogos (Motoristas, Unidades, Empresas, Planteles) y Sistema (Configuración).
+  - Colapsado muestra solo iconos; el estado se guarda en el equipo.
+  - Monitoreo lleva un contador rojo con las unidades detenidas.
+  - En pantallas angostas, el menú se superpone al contenido.
+- **Barra superior:** título de la sección, reloj, notificaciones, modo día/noche y "Nuevo viaje".
+- **Sección Estadísticas** (las tarjetas salieron de Monitoreo):
+  - Selector de periodo: Hoy, Semana, Mes, Año.
+  - Indicadores: en ruta, detenidos, viajes del periodo y del año.
+  - Gráfica de barras de viajes por proceso, ordenada de mayor a menor, con tooltip de valor y % del total.
+  - Tabla de detalle por proceso con fila de totales.
+  - Se refresca sola cada 30 s.
+- **Iconos Lucide** (trazo fino, corporativos) en lugar de emojis, centralizados en `shared/ui/iconos.ts`.
+- `BotonIcono`: botón cuadrado reutilizable para las acciones de las tablas.
+- Ícono propio de la app en la pestaña del navegador (`public/favicon.svg`).
+
+### 🔧 Cambios
+- **Paleta "zen"** en toda la interfaz:
+  - Acento verde azulado sobrio.
+  - Estados en tonos apagados pero legibles.
+  - Fondos cálidos en modo día y grafito en modo noche.
+- **Paleta de procesos**: 16 tonos apagados (salvia, terracota, mostaza, lavanda, petróleo, …).
+- Las barras de la gráfica usan un tono validado con el validador de color: `#0e8f7c` en modo día y `#2fa594` en modo noche.
+- **Las tarjetas de alerta solo aparecen en Monitoreo.** El sonido y la notificación de Windows siguen funcionando en cualquier sección.
+- Catálogos ya no tiene sub-pestañas: Unidades, Empresas y Planteles son entradas directas del menú.
+
+### 🗃️ Base de datos
+- `003_paleta_zen.sql`:
+  - Pasa a tonos zen los procesos que todavía tenían el color original. Los personalizados no se tocan.
+  - El color por defecto ahora es grafito.
+- El seed de demo usa la paleta nueva.
+
+### 🧹 Eliminado
+- `features/resumen` (reemplazado por `features/estadisticas`) y `app/VistaCatalogos.tsx`.
+
+---
+
 ## [0.2.0] · 2026-11-28 · Catálogos editables, reglas de viaje, historial y modo noche
 
 **Pedido por:** Johnny Euceda (CMR-06).

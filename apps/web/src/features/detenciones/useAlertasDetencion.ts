@@ -71,7 +71,7 @@ export function useAlertasDetencion(viajes: Viaje[], umbrales: UmbralConfigurado
 
       sonarAlerta(nuevas.some((a) => a.urgente));
       for (const a of nuevas) {
-        notificar(`⏱ ${a.placa} · ${a.minutos} min detenido`, `${a.proceso}: ${a.mensaje}`, a.clave);
+        notificar(`${a.placa} · ${a.minutos} min detenido`, `${a.proceso}: ${a.mensaje}`, a.clave);
       }
       setAlertas((previas) => [...nuevas, ...previas]);
     }

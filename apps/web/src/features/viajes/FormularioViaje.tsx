@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { aDatetimeLocal } from '../../shared/lib/formato';
 import { compararTexto } from '../../shared/lib/texto';
 import { Modal } from '../../shared/ui/Modal';
+import { IconoEditar, IconoViaje } from '../../shared/ui/iconos';
 import type { Proceso } from '../procesos/tipos';
 import { apiViajes } from './api';
 import { BuscadorUnidad } from './BuscadorUnidad';
@@ -166,7 +167,8 @@ export function FormularioViaje({ procesos, viajeId, procesoSugerido, onGuardado
 
   return (
     <Modal
-      titulo={editando ? `✎ Editar viaje #${viajeId}` : '🚚 Nuevo viaje'}
+      titulo={editando ? `Editar viaje #${viajeId}` : 'Nuevo viaje'}
+      icono={editando ? IconoEditar : IconoViaje}
       onCerrar={onCerrar}
       ancho={820}
       pie={

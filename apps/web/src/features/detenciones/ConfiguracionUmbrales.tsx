@@ -1,4 +1,6 @@
 import { useEffect, useState } from 'react';
+import { BotonIcono } from '../../shared/ui/BotonIcono';
+import { IconoAgregar, IconoBorrar, IconoCronometro, TAM_ICONO } from '../../shared/ui/iconos';
 import type { Proceso } from '../procesos/tipos';
 import { apiDetenciones } from './api';
 import type { Umbral, UmbralConfigurado } from './tipos';
@@ -38,7 +40,7 @@ export function ConfiguracionUmbrales({ procesos, umbrales, onGuardado }: Props)
     setMensaje(null);
     try {
       onGuardado(await apiDetenciones.reemplazarUmbrales(procesoId, filas));
-      setMensaje('Guardado ✔');
+      setMensaje('Guardado');
     } catch (e) {
       setError((e as Error).message);
     } finally {
@@ -52,7 +54,9 @@ export function ConfiguracionUmbrales({ procesos, umbrales, onGuardado }: Props)
     <section className="tarjeta">
       <div className="tarjeta__titulo">
         <div>
-          <h2>⏱ Tiempos del cronómetro de detención</h2>
+          <h2 className="con-icono">
+            <IconoCronometro size={18} strokeWidth={1.75} /> Tiempos del cronómetro de detención
+          </h2>
           <p className="nota">A cada tiempo, el panel suena, notifica y muestra el mensaje.</p>
         </div>
       </div>
@@ -95,13 +99,12 @@ export function ConfiguracionUmbrales({ procesos, umbrales, onGuardado }: Props)
                 <input type="text" maxLength={200} value={f.mensaje} onChange={(e) => cambiar(i, { mensaje: e.target.value })} />
               </td>
               <td>
-                <button
-                  className="boton boton--fantasma"
+                <BotonIcono
+                  icono={IconoBorrar}
+                  etiqueta="Quitar tiempo"
+                  peligro
                   onClick={() => setFilas((p) => p.filter((_, j) => j !== i))}
-                  aria-label="Quitar tiempo"
-                >
-                  🗑
-                </button>
+                />
               </td>
             </tr>
           ))}
@@ -116,7 +119,7 @@ export function ConfiguracionUmbrales({ procesos, umbrales, onGuardado }: Props)
             setFilas((p) => [...p, { minutos: mayor + 5, mensaje: '' }]);
           }}
         >
-          + Agregar tiempo
+          <IconoAgregar size={TAM_ICONO} /> Agregar tiempo
         </button>
         {procesoId !== null && filas.length > 0 && (
           <button className="boton boton--fantasma" onClick={() => setFilas([])}>

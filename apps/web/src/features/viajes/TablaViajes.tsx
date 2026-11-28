@@ -1,5 +1,14 @@
 import type { CSSProperties } from 'react';
 import { formatearDuracion, formatearHora } from '../../shared/lib/formato';
+import { BotonIcono } from '../../shared/ui/BotonIcono';
+import {
+  IconoDetener,
+  IconoEditar,
+  IconoLlegada,
+  IconoReanudar,
+  IconoTelefono,
+  TAM_ICONO,
+} from '../../shared/ui/iconos';
 import { Cronometro } from '../detenciones/Cronometro';
 import type { UmbralConfigurado } from '../detenciones/tipos';
 import { estadoCronometro, resolverUmbrales } from '../detenciones/umbrales';
@@ -63,7 +72,11 @@ export function TablaViajes({ viajes, umbrales, ahora, ocupado, onDetener, onRea
                 </td>
                 <td>
                   {v.motorista.nombre}
-                  {v.motorista.telefono && <small className="sub">📞 {v.motorista.telefono}</small>}
+                  {v.motorista.telefono && (
+                    <small className="sub">
+                      <IconoTelefono size={12} /> {v.motorista.telefono}
+                    </small>
+                  )}
                 </td>
                 <td>
                   {v.origen.nombre} → {v.destino.nombre}
@@ -75,30 +88,26 @@ export function TablaViajes({ viajes, umbrales, ahora, ocupado, onDetener, onRea
                   {det ? (
                     <Cronometro inicioEn={det.inicioEn} ahora={ahora} umbrales={propios} />
                   ) : (
-                    <span className="estado-ruta">🟢 En ruta</span>
+                    <span className="estado-ruta">En ruta</span>
                   )}
                 </td>
                 <td className="acciones">
                   {det ? (
                     <button className="boton boton--exito" disabled={deshabilitado} onClick={() => onReanudar(v)}>
-                      ▶ Reanudó
+                      <IconoReanudar size={TAM_ICONO} /> Reanudó
                     </button>
                   ) : (
                     <button className="boton boton--peligro" disabled={deshabilitado} onClick={() => onDetener(v)}>
-                      ⏸ Detenido
+                      <IconoDetener size={TAM_ICONO} /> Detenido
                     </button>
                   )}
-                  <button className="boton boton--fantasma" disabled={deshabilitado} onClick={() => onEditar(v)} title="Editar viaje">
-                    ✎
-                  </button>
-                  <button
-                    className="boton boton--fantasma"
+                  <BotonIcono icono={IconoEditar} etiqueta="Editar viaje" disabled={deshabilitado} onClick={() => onEditar(v)} />
+                  <BotonIcono
+                    icono={IconoLlegada}
+                    etiqueta="Llegó a destino"
                     disabled={deshabilitado}
                     onClick={() => onFinalizar(v)}
-                    title="Llegó a destino"
-                  >
-                    🏁
-                  </button>
+                  />
                 </td>
               </tr>
             );

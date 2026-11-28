@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { formatearFechaHora } from '../../shared/lib/formato';
 import { InterruptorActivo } from '../../shared/ui/Estado';
 import { Modal } from '../../shared/ui/Modal';
+import { IconoMotoristas } from '../../shared/ui/iconos';
 import type { Empresa } from '../empresas/api';
 import type { Proceso } from '../procesos/tipos';
 import { apiMotoristas, type DatosMotorista, type Motorista, type RegistroBloqueo } from './api';
@@ -72,7 +73,8 @@ export function FormularioMotorista({ motorista, empresas, procesos, onGuardado,
 
   return (
     <Modal
-      titulo={motorista ? `✎ ${motorista.nombreCompleto}` : '➕ Nuevo motorista'}
+      titulo={motorista ? motorista.nombreCompleto : 'Nuevo motorista'}
+      icono={IconoMotoristas}
       onCerrar={onCerrar}
       pie={
         <>
@@ -127,7 +129,7 @@ export function FormularioMotorista({ motorista, empresas, procesos, onGuardado,
           <legend>Procesos autorizados * (al menos uno)</legend>
           {!empresa && <p className="nota">Elige primero la empresa.</p>}
           {empresa && procesosEmpresa.length === 0 && (
-            <p className="aviso">Esta empresa no tiene procesos. Asígnaselos en Catálogos → Empresas.</p>
+            <p className="aviso">Esta empresa no tiene procesos. Asígnaselos en Catálogos › Empresas.</p>
           )}
           {procesosEmpresa.map((p) => (
             <label key={p.id} className="casilla">

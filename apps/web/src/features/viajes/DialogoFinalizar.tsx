@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { formatearDuracion, formatearHora } from '../../shared/lib/formato';
 import { Modal } from '../../shared/ui/Modal';
+import { IconoLlegada } from '../../shared/ui/iconos';
 import { apiViajes } from './api';
 import type { Viaje } from './tipos';
 
@@ -30,7 +31,8 @@ export function DialogoFinalizar({ viaje, onFinalizado, onCerrar }: Props) {
 
   return (
     <Modal
-      titulo="🏁 Llegó a destino"
+      titulo="Llegó a destino"
+      icono={IconoLlegada}
       onCerrar={onCerrar}
       ancho={560}
       pie={

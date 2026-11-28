@@ -3,6 +3,8 @@ import { useCarga } from '../../shared/hooks/useCarga';
 import { coincide } from '../../shared/lib/texto';
 import { EtiquetaEstado, InterruptorActivo } from '../../shared/ui/Estado';
 import { Modal } from '../../shared/ui/Modal';
+import { BotonIcono } from '../../shared/ui/BotonIcono';
+import { IconoAgregar, IconoBorrar, IconoEditar, IconoPlanteles, TAM_ICONO } from '../../shared/ui/iconos';
 import type { Proceso } from '../procesos/tipos';
 import { apiPlanteles, type DatosPlantel, type Plantel, type Rol } from './api';
 
@@ -60,9 +62,9 @@ export function VistaPlanteles({ procesos }: { procesos: Proceso[] }) {
   return (
     <section className="tarjeta">
       <div className="tarjeta__titulo">
-        <h2>📍 Planteles (orígenes y destinos)</h2>
+        <h2>Orígenes y destinos por proceso</h2>
         <button className="boton" onClick={() => abrir()}>
-          ➕ Nuevo plantel
+          <IconoAgregar size={TAM_ICONO} /> Nuevo plantel
         </button>
       </div>
       <div className="filtros filtros--compactos">
@@ -110,12 +112,8 @@ export function VistaPlanteles({ procesos }: { procesos: Proceso[] }) {
                   <EtiquetaEstado activo={p.activo} />
                 </td>
                 <td className="acciones">
-                  <button className="boton boton--fantasma" onClick={() => abrir(p)}>
-                    ✎
-                  </button>
-                  <button className="boton boton--fantasma" onClick={() => eliminar(p)}>
-                    🗑
-                  </button>
+                  <BotonIcono icono={IconoEditar} etiqueta="Editar" onClick={() => abrir(p)} />
+                  <BotonIcono icono={IconoBorrar} etiqueta="Borrar" peligro onClick={() => eliminar(p)} />
                 </td>
               </tr>
             ))}
@@ -127,6 +125,7 @@ export function VistaPlanteles({ procesos }: { procesos: Proceso[] }) {
       {edicion && (
         <Modal
           titulo={edicion.id === null ? 'Nuevo plantel' : 'Editar plantel'}
+          icono={IconoPlanteles}
           onCerrar={() => setEdicion(null)}
           ancho={620}
           pie={

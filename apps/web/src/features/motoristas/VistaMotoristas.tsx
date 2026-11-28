@@ -3,6 +3,15 @@ import { useCarga } from '../../shared/hooks/useCarga';
 import { formatearFechaHora } from '../../shared/lib/formato';
 import { coincide } from '../../shared/lib/texto';
 import { EtiquetaEstado, InsigniaProceso } from '../../shared/ui/Estado';
+import { BotonIcono } from '../../shared/ui/BotonIcono';
+import {
+  IconoAgregar,
+  IconoBorrar,
+  IconoEditar,
+  IconoListaNegra,
+  IconoQuitarBloqueo,
+  TAM_ICONO,
+} from '../../shared/ui/iconos';
 import { apiEmpresas } from '../empresas/api';
 import type { Proceso } from '../procesos/tipos';
 import { apiMotoristas, type Motorista } from './api';
@@ -56,9 +65,9 @@ export function VistaMotoristas({ procesos }: { procesos: Proceso[] }) {
   return (
     <section className="tarjeta">
       <div className="tarjeta__titulo">
-        <h2>👤 Motoristas</h2>
+        <h2>Registro de motoristas</h2>
         <button className="boton" onClick={() => setEditando('nuevo')}>
-          ➕ Nuevo motorista
+          <IconoAgregar size={TAM_ICONO} /> Nuevo motorista
         </button>
       </div>
 
@@ -118,7 +127,7 @@ export function VistaMotoristas({ procesos }: { procesos: Proceso[] }) {
                 <td>
                   {m.bloqueo ? (
                     <span className="estado estado--lista-negra" title={`${m.bloqueo.motivo} · desde ${formatearFechaHora(m.bloqueo.bloqueadoEn)}`}>
-                      🚫 Lista negra
+                      <IconoListaNegra size={12} strokeWidth={2} /> Lista negra
                     </span>
                   ) : (
                     <EtiquetaEstado activo={m.activo} />
@@ -126,21 +135,22 @@ export function VistaMotoristas({ procesos }: { procesos: Proceso[] }) {
                   {m.bloqueo && <small className="sub">{m.bloqueo.motivo}</small>}
                 </td>
                 <td className="acciones">
-                  <button className="boton boton--fantasma" onClick={() => setEditando(m)} title="Editar">
-                    ✎
-                  </button>
+                  <BotonIcono icono={IconoEditar} etiqueta="Editar" onClick={() => setEditando(m)} />
                   {m.bloqueo ? (
-                    <button className="boton boton--fantasma" onClick={() => quitarDeListaNegra(m)} title="Quitar de lista negra">
-                      ✅ Quitar
-                    </button>
+                    <BotonIcono
+                      icono={IconoQuitarBloqueo}
+                      etiqueta="Quitar de lista negra"
+                      onClick={() => quitarDeListaNegra(m)}
+                    />
                   ) : (
-                    <button className="boton boton--fantasma" onClick={() => ponerEnListaNegra(m)} title="Poner en lista negra">
-                      🚫
-                    </button>
+                    <BotonIcono
+                      icono={IconoListaNegra}
+                      etiqueta="Poner en lista negra"
+                      peligro
+                      onClick={() => ponerEnListaNegra(m)}
+                    />
                   )}
-                  <button className="boton boton--fantasma" onClick={() => eliminar(m)} title="Borrar">
-                    🗑
-                  </button>
+                  <BotonIcono icono={IconoBorrar} etiqueta="Borrar" peligro onClick={() => eliminar(m)} />
                 </td>
               </tr>
             ))}

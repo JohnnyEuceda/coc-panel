@@ -2,24 +2,31 @@
 
 > **Lee este archivo antes de hacer cualquier cambio.** Resume qué es el proyecto, cómo está organizado y las reglas para hacerlo crecer, para no tener que leer todo el código cada vez.
 > Historial de cambios: [BITACORA_CAMBIOS.md](BITACORA_CAMBIOS.md).
-> Versión: **0.2.0** · Última actualización: **2026-11-28**
+> Versión: **0.3.0** · Última actualización: **2026-11-28**
 
 ## 1. Qué es
 
-Herramienta web **local** para el Centro de Operaciones y Control (COC) de CMI. Tiene estas secciones:
+Herramienta web **local** para el Centro de Operaciones y Control (COC) de CMI. Se navega con un **menú lateral ocultable** organizado así:
 
-| Sección | Qué hace |
-|---------|----------|
-| 🛰️ **Monitoreo** | Tarjetas de resumen (en ruta, detenidos, hoy, semana, mes, año, y por proceso). Pestañas: **Todos** más los grupos que crea el usuario. Chips de procesos y tabla única de viajes en ruta con **⏸ Detenido** (cronómetro con avisos), ✎ editar y 🏁 llegó (con comentario final) |
-| 📜 **Historial** | Viajes finalizados con filtros (proceso, motorista, empresa, unidad, con o sin detenciones, fechas de salida y llegada), totales de detención, editar y borrar |
-| 👤 **Motoristas** | Alta y edición (nombres, apellidos, DNI, teléfono, empresa, procesos autorizados), Activo / Inactivo y **lista negra** con historial |
-| 🚛 **Catálogos** | **Unidades** (placa, registro, tipo, empresa, proceso), **Empresas** (nombre y procesos) y **Planteles** (nombre y rol Origen/Destino por proceso) |
-| ⚙️ **Configuración** | **Procesos** (nombre, color con paleta, hex o rueda; estado) y **Tiempos del cronómetro** (regla global y por proceso) |
+| Grupo | Sección | Qué hace |
+|-------|---------|----------|
+| Operación | **Monitoreo** | Tarjetas de alerta, pestañas (**Todos** más los grupos del usuario), chips de procesos y tabla única de viajes en ruta con **Detenido** (cronómetro con avisos), editar y **llegó** (con comentario final) |
+| Operación | **Estadísticas** | Periodo (hoy, semana, mes, año), indicadores, barras de viajes por proceso y tabla de detalle |
+| Operación | **Historial de viajes** | Viajes finalizados con filtros (proceso, motorista, empresa, unidad, con o sin detenciones, fechas), totales de detención, editar y borrar |
+| Catálogos | **Motoristas** | Nombres, apellidos, DNI, teléfono, empresa y procesos autorizados; Activo / Inactivo; **lista negra** con historial |
+| Catálogos | **Unidades · Empresas · Planteles** | Placa, registro, tipo, empresa y proceso · Nombre y procesos · Rol Origen/Destino por proceso |
+| Sistema | **Configuración** | **Procesos** (nombre, color por paleta, hex o rueda; estado) y **tiempos del cronómetro** (regla global y por proceso) |
 
 Además:
-- **Modo día / noche** (🌙 / ☀️).
-- Las **alertas de detención** funcionan en cualquier sección.
-- El botón **🚚 Nuevo viaje** está siempre visible.
+- **Modo día / noche**.
+- El **sonido y la notificación** de detención funcionan en cualquier sección; las **tarjetas de alerta** solo se ven en Monitoreo.
+- El menú muestra junto a Monitoreo cuántas unidades están detenidas.
+- El botón **Nuevo viaje** está siempre en la barra superior.
+
+### Diseño visual
+- **Iconos:** Lucide (trazo fino), importados **solo** desde `apps/web/src/shared/ui/iconos.ts` con nombres de negocio (`IconoDetener`, `IconoLlegada`…). **No usar emojis en la interfaz.**
+- **Paleta zen:** tokens CSS en `styles.css` (`--acento`, `--dato`, `--peligro`…) para cada tema. Las gráficas usan `--dato`, un tono validado con el validador de color (`#0e8f7c` en modo día y `#2fa594` en modo noche).
+- **Colores de proceso:** 16 tonos apagados en `shared/ui/paleta.ts`. Todos admiten texto blanco.
 
 Objetivo a largo plazo: crecer hasta la plataforma completa del COC (formularios para guardias, reportería, usuarios) y poder publicarla en la nube.
 
@@ -90,8 +97,9 @@ coc-panel/
    │  ├─ shared/                errores, Reloj, validacion, BaseDeDatos, migraciones, traducirErrorPg, esquemas http
    │  └─ modulos/<slice>/       dominio/ · aplicacion/ · infraestructura/ · http/ (opcional) · index.ts
    └─ web/src/
-      ├─ app/                   App.tsx (cabecera, navegación, datos compartidos, alertas) y Vista*.tsx (pantallas)
-      ├─ shared/                api/http · hooks (useCarga, useTema, useAhora, usePersistente) · lib (texto, formato, avisos) · ui (Modal, SelectorColor, paleta, Estado)
+      ├─ app/                   App.tsx (menú, barra superior, datos compartidos, alertas) · navegacion.ts (secciones del menú) · MenuLateral.tsx · Vista*.tsx
+      ├─ public/                favicon.svg
+      ├─ shared/                api/http · hooks (useCarga, useTema, useAhora, usePersistente) · lib (texto, formato, avisos) · ui (iconos, BotonIcono, Modal, SelectorColor, paleta, Estado)
       └─ features/<feature>/    api.ts · tipos · lógica pura (+ .test.ts) · componentes
 ```
 
@@ -184,7 +192,9 @@ Cambios al esquema: **siempre en una migración nueva** (`db/migrations/003_…s
 5. Escribir pruebas de dominio en `*.test.ts`.
 
 ### Nueva feature en el frontend
-`apps/web/src/features/<nombre>/` con `api.ts`, los tipos, la lógica pura (con prueba) y los componentes. La pantalla se compone en `app/`. Para ventanas usar `shared/ui/Modal`; para cargar datos, `useCarga`.
+1. Crear `apps/web/src/features/<nombre>/` con `api.ts`, los tipos, la lógica pura (con prueba) y los componentes.
+2. Para que aparezca en el menú, agregar un item en `app/navegacion.ts` y su caso en `App.tsx`.
+3. Para ventanas usar `shared/ui/Modal`; para cargar datos, `useCarga`; para acciones de tabla, `BotonIcono`; para iconos, `shared/ui/iconos.ts`.
 
 ### Agregar a la paleta
 `apps/web/src/shared/ui/paleta.ts`. Usar tonos "600" para que se lean con texto blanco en ambos modos.
@@ -198,10 +208,24 @@ Con Node 20 o superior: `cd apps/api; npm install; $env:DATABASE_URL="postgres:/
 - Antes de usar datos reales fuera de este equipo, hace falta la aprobación de SAI y de TI.
 - Todavía **no hay usuarios ni login** (uso local).
 
-## 10. Próximos pasos sugeridos
-1. Confirmar si los **tipos de unidad** se restringen por proceso, y administrarlos desde la interfaz.
-2. Exportar el historial a Excel/CSV y reportes por rango (viajes por proceso, detenciones por transportista).
-3. Retomar el "Excel de hoy" por proceso (la plantilla ya está en la base).
-4. Remolque (cabezal + remolque) y viajes con varios destinos.
-5. Formulario para guardias (QR por portón).
-6. Usuarios y roles antes de salir a la red o a la nube.
+## 10. Hoja de ruta
+
+### Próximos (pedidos por Johnny, pendientes de implementar)
+1. **Detenciones por viaje (ventana de detalle):** un viaje puede tener varias detenciones. Desde un viaje **en ruta o finalizado** (Monitoreo e Historial) se abre una ventanita con la **lista de sus detenciones**: inicio, fin, duración y **comentario de cada una**. En el Historial, opción de ver solo las detenciones. *(La base ya lo soporta: tabla `detencion` con `motivo` por registro.)*
+2. **Exportar el historial a Excel o PDF**, con dos modos:
+   - solo los viajes (con los filtros aplicados);
+   - viajes con toda su lista de detenciones.
+3. Confirmar si los **tipos de unidad** se restringen por proceso, y administrarlos desde la interfaz.
+4. Retomar el "Excel de hoy" por proceso (la plantilla ya está en la base).
+5. Remolque (cabezal + remolque) y viajes con varios destinos.
+6. Formulario para guardias (QR por portón).
+7. Usuarios y roles antes de salir a la red o a la nube.
+
+### Futuro: operadores y centros de operación ⏸ (no implementar todavía)
+> **Recordatorio para Claude:** proponer esto a Johnny cuando el producto esté estable o cuando no haya más ideas en curso.
+
+- **Centro de operación** (`centro_operacion`): COC por país; puede haber más de un centro en un país. **Id 0 = COC Honduras actual.**
+- **Operador** (`operador`): el monitor que usa el sistema, asignado a un centro de operación. **Id 0 = el operador actual (Johnny).**
+- Los **procesos se asignan a un centro de operación** (los actuales, al centro 0).
+- **Responsabilidad de monitoreo:** registrar qué operador monitoreó cada viaje y desde cuándo hasta cuándo (traspasos por cambio de turno). Por ejemplo, una tabla `responsabilidad_monitoreo (viaje_id, operador_id, desde, hasta)`.
+- **Estadísticas por operador:** viajes monitoreados, detenciones atendidas, tiempos de reacción. Se conecta con "Usuarios y roles".

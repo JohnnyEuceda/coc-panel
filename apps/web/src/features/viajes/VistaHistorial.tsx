@@ -3,6 +3,17 @@ import { useCarga } from '../../shared/hooks/useCarga';
 import { formatearFechaHora, formatearMinutos } from '../../shared/lib/formato';
 import { compararTexto } from '../../shared/lib/texto';
 import { InsigniaProceso } from '../../shared/ui/Estado';
+import { BotonIcono } from '../../shared/ui/BotonIcono';
+import {
+  IconoAnterior,
+  IconoBorrar,
+  IconoDetenido,
+  IconoEditar,
+  IconoLimpiar,
+  IconoLlegada,
+  IconoSiguiente,
+  TAM_ICONO,
+} from '../../shared/ui/iconos';
 import { apiEmpresas } from '../empresas/api';
 import { apiMotoristas } from '../motoristas/api';
 import type { Proceso } from '../procesos/tipos';
@@ -70,7 +81,7 @@ export function VistaHistorial({ procesos, onCambio }: Props) {
   return (
     <section className="tarjeta">
       <div className="tarjeta__titulo">
-        <h2>📜 Historial de viajes finalizados</h2>
+        <h2>Viajes finalizados</h2>
         <span className="contadores">
           {datos ? `${datos.total} viajes` : ''}
           {cargando && ' · buscando…'}
@@ -146,7 +157,7 @@ export function VistaHistorial({ procesos, onCambio }: Props) {
         </label>
         <div className="filtros__acciones">
           <button className="boton boton--fantasma" onClick={() => setFiltro(FILTRO_VACIO)}>
-            Limpiar filtros
+            <IconoLimpiar size={TAM_ICONO} /> Limpiar filtros
           </button>
         </div>
       </div>
@@ -198,8 +209,8 @@ export function VistaHistorial({ procesos, onCambio }: Props) {
                     <td className="nowrap">{formatearMinutos(minutos)}</td>
                     <td className="nowrap">
                       {v.detenciones.cantidad > 0 ? (
-                        <span className="texto-aviso">
-                          ⏸ {v.detenciones.cantidad} · {formatearMinutos(v.detenciones.minutos)}
+                        <span className="texto-aviso con-icono">
+                          <IconoDetenido size={14} /> {v.detenciones.cantidad} · {formatearMinutos(v.detenciones.minutos)}
                         </span>
                       ) : (
                         <span className="sub">—</span>
@@ -207,15 +218,15 @@ export function VistaHistorial({ procesos, onCambio }: Props) {
                     </td>
                     <td>
                       {v.observaciones && <small className="sub">{v.observaciones}</small>}
-                      {v.observacionFinal && <small className="sub">🏁 {v.observacionFinal}</small>}
+                      {v.observacionFinal && (
+                        <small className="sub">
+                          <IconoLlegada size={12} /> {v.observacionFinal}
+                        </small>
+                      )}
                     </td>
                     <td className="acciones">
-                      <button className="boton boton--fantasma" onClick={() => setEditando(v.id)} title="Editar">
-                        ✎
-                      </button>
-                      <button className="boton boton--fantasma" onClick={() => eliminar(v)} title="Borrar">
-                        🗑
-                      </button>
+                      <BotonIcono icono={IconoEditar} etiqueta="Editar" onClick={() => setEditando(v.id)} />
+                      <BotonIcono icono={IconoBorrar} etiqueta="Borrar" peligro onClick={() => eliminar(v)} />
                     </td>
                   </tr>
                 );
@@ -228,13 +239,13 @@ export function VistaHistorial({ procesos, onCambio }: Props) {
       {datos && datos.total > LIMITE && (
         <div className="paginacion">
           <button className="boton boton--fantasma" disabled={pagina <= 1} onClick={() => setPagina((p) => p - 1)}>
-            ← Anterior
+            <IconoAnterior size={TAM_ICONO} /> Anterior
           </button>
           <span>
             Página {pagina} de {totalPaginas}
           </span>
           <button className="boton boton--fantasma" disabled={pagina >= totalPaginas} onClick={() => setPagina((p) => p + 1)}>
-            Siguiente →
+            Siguiente <IconoSiguiente size={TAM_ICONO} />
           </button>
         </div>
       )}

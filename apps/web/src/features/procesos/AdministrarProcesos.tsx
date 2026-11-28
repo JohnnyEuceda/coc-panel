@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import { EtiquetaEstado, InsigniaProceso, InterruptorActivo } from '../../shared/ui/Estado';
 import { Modal } from '../../shared/ui/Modal';
+import { BotonIcono } from '../../shared/ui/BotonIcono';
+import { IconoAgregar, IconoBorrar, IconoEditar, TAM_ICONO } from '../../shared/ui/iconos';
 import { SelectorColor } from '../../shared/ui/SelectorColor';
 import { apiProcesos } from './api';
 import type { DatosProceso, Proceso } from './tipos';
@@ -64,7 +66,7 @@ export function AdministrarProcesos({ procesos, onCambio }: Props) {
           <p className="nota">Personaliza el nombre y el color. Un proceso inactivo deja de aparecer en el panel.</p>
         </div>
         <button className="boton" onClick={() => abrir()}>
-          ➕ Nuevo proceso
+          <IconoAgregar size={TAM_ICONO} /> Nuevo proceso
         </button>
       </div>
 
@@ -89,12 +91,8 @@ export function AdministrarProcesos({ procesos, onCambio }: Props) {
                   <EtiquetaEstado activo={p.activo} />
                 </td>
                 <td className="acciones">
-                  <button className="boton boton--fantasma" onClick={() => abrir(p)} title="Editar">
-                    ✎ Editar
-                  </button>
-                  <button className="boton boton--fantasma" onClick={() => eliminar(p)} title="Borrar">
-                    🗑
-                  </button>
+                  <BotonIcono icono={IconoEditar} etiqueta="Editar" onClick={() => abrir(p)} />
+                  <BotonIcono icono={IconoBorrar} etiqueta="Borrar" peligro onClick={() => eliminar(p)} />
                 </td>
               </tr>
             ))}

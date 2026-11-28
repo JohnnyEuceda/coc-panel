@@ -1,3 +1,4 @@
+import { IconoAgregar, IconoBorrar, IconoEditar, TAM_ICONO } from '../../shared/ui/iconos';
 import type { Grupo } from './api';
 
 export type PestanaActiva = 'todos' | number;
@@ -40,16 +41,16 @@ export function PestanasGrupos({ grupos, activa, onElegir, onNueva, onRenombrar,
           </button>
         ))}
         <button className="pestana pestana--nueva" onClick={onNueva} title="Crear un grupo nuevo">
-          ＋ Nuevo grupo
+          <IconoAgregar size={TAM_ICONO} /> Nuevo grupo
         </button>
       </div>
       {grupoActivo && (
         <div className="pestanas__acciones">
           <button className="boton boton--fantasma" onClick={() => onRenombrar(grupoActivo)}>
-            ✎ Renombrar
+            <IconoEditar size={TAM_ICONO} /> Renombrar
           </button>
           <button className="boton boton--fantasma" onClick={() => onEliminar(grupoActivo)}>
-            🗑 Eliminar grupo
+            <IconoBorrar size={TAM_ICONO} /> Eliminar grupo
           </button>
         </div>
       )}

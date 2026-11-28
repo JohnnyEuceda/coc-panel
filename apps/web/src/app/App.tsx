@@ -1,49 +1,43 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useAhora } from '../shared/hooks/useAhora';
+import { usePersistente } from '../shared/hooks/usePersistente';
 import { useTema } from '../shared/hooks/useTema';
 import { notificacionesDisponibles, pedirPermisoNotificaciones, prepararAudio } from '../shared/lib/avisos';
+import { IconoAgregar, IconoCampana, IconoCerrar, IconoLuna, IconoSol, TAM_ICONO } from '../shared/ui/iconos';
 import { apiDetenciones } from '../features/detenciones/api';
-import { PanelAlertas } from '../features/detenciones/PanelAlertas';
 import type { UmbralConfigurado } from '../features/detenciones/tipos';
 import { useAlertasDetencion } from '../features/detenciones/useAlertasDetencion';
+import { VistaEmpresas } from '../features/empresas/VistaEmpresas';
+import { VistaEstadisticas } from '../features/estadisticas/VistaEstadisticas';
 import { apiGrupos, type Grupo } from '../features/grupos/api';
 import type { PestanaActiva } from '../features/grupos/PestanasGrupos';
 import { VistaMotoristas } from '../features/motoristas/VistaMotoristas';
+import { VistaPlanteles } from '../features/planteles/VistaPlanteles';
 import { apiProcesos } from '../features/procesos/api';
 import type { Proceso } from '../features/procesos/tipos';
-import { apiResumen, type Resumen } from '../features/resumen/TarjetasResumen';
+import { VistaUnidades } from '../features/unidades/VistaUnidades';
 import { FormularioViaje } from '../features/viajes/FormularioViaje';
 import { useViajes } from '../features/viajes/useViajes';
 import { VistaHistorial } from '../features/viajes/VistaHistorial';
-import { VistaCatalogos } from './VistaCatalogos';
+import { MenuLateral } from './MenuLateral';
+import { ITEMS_MENU, type Vista } from './navegacion';
 import { VistaConfiguracion } from './VistaConfiguracion';
 import { VistaMonitoreo } from './VistaMonitoreo';
 
-type Vista = 'monitoreo' | 'historial' | 'motoristas' | 'catalogos' | 'configuracion';
-
-const VISTAS: { id: Vista; etiqueta: string }[] = [
-  { id: 'monitoreo', etiqueta: '🛰️ Monitoreo' },
-  { id: 'historial', etiqueta: '📜 Historial' },
-  { id: 'motoristas', etiqueta: '👤 Motoristas' },
-  { id: 'catalogos', etiqueta: '🚛 Catálogos' },
-  { id: 'configuracion', etiqueta: '⚙️ Configuración' },
-];
-
-const REFRESCO_RESUMEN_MS = 30_000;
-
 /**
- * Capa de aplicación del frontend: carga lo compartido (procesos, grupos,
- * umbrales, viajes en ruta), mantiene las alertas activas en cualquier
- * pantalla y compone las vistas de cada feature.
+ * Capa de aplicación del frontend: menú lateral, barra superior, datos
+ * compartidos (procesos, grupos, umbrales, viajes en ruta) y las vistas.
+ * El sonido y la notificación de las alertas funcionan en cualquier vista;
+ * las tarjetas de alerta se muestran solo en Monitoreo.
  */
 export function App() {
   const [tema, alternarTema] = useTema();
   const [vista, setVista] = useState<Vista>('monitoreo');
+  const [menuColapsado, setMenuColapsado] = usePersistente('coc.menu.colapsado', false);
   const [pestana, setPestana] = useState<PestanaActiva>('todos');
   const [procesos, setProcesos] = useState<Proceso[]>([]);
   const [grupos, setGrupos] = useState<Grupo[]>([]);
   const [umbrales, setUmbrales] = useState<UmbralConfigurado[]>([]);
-  const [resumen, setResumen] = useState<Resumen | null>(null);
   const [errorGeneral, setErrorGeneral] = useState<string | null>(null);
   const [nuevoViaje, setNuevoViaje] = useState(false);
   const [permiso, setPermiso] = useState<NotificationPermission | 'no-disponible'>(
@@ -58,119 +52,111 @@ export function App() {
     }
   }, []);
 
-  const cargarResumen = useCallback(async () => {
-    try {
-      setResumen(await apiResumen.obtener());
-    } catch {
-      /* el resumen no es crítico */
-    }
-  }, []);
-
   useEffect(() => {
     void cargarProcesos();
-    void cargarResumen();
     apiGrupos.listar().then(setGrupos, () => undefined);
     apiDetenciones.listarUmbrales().then(setUmbrales, () => undefined);
-    const intervalo = window.setInterval(() => void cargarResumen(), REFRESCO_RESUMEN_MS);
-    return () => window.clearInterval(intervalo);
-  }, [cargarProcesos, cargarResumen]);
+  }, [cargarProcesos]);
 
-  // Las alertas vigilan TODOS los procesos activos, en cualquier pantalla.
   const idsActivos = useMemo(() => procesos.filter((p) => p.activo).map((p) => p.id), [procesos]);
   const { viajes, desfaseMs, cargando, error, recargar } = useViajes(idsActivos);
   const ahora = useAhora(desfaseMs);
   const { alertas, descartar, descartarDeViaje } = useAlertasDetencion(viajes, umbrales, ahora);
-
-  const alCambiar = useCallback(async () => {
-    await Promise.all([recargar(), cargarResumen()]);
-  }, [recargar, cargarResumen]);
+  const detenidos = viajes.filter((v) => v.detencionActiva).length;
 
   const procesoSugerido = typeof pestana === 'number' ? grupos.find((g) => g.id === pestana)?.procesoIds : undefined;
+  const titulo = ITEMS_MENU.find((i) => i.id === vista);
+  const IconoTitulo = titulo?.icono;
 
   return (
-    <div className="app" onClick={prepararAudio}>
-      <header className="cabecera">
-        <div className="cabecera__marca">
-          <h1>🛰️ COC Panel</h1>
-          <span className="cabecera__sub">Centro de Operaciones y Control</span>
-        </div>
-        <nav className="navegacion" aria-label="Secciones">
-          {VISTAS.map((v) => (
+    <div className={`app ${menuColapsado ? 'app--menu-colapsado' : ''}`} onClick={prepararAudio}>
+      <MenuLateral
+        vista={vista}
+        onElegir={setVista}
+        colapsado={menuColapsado}
+        onAlternar={() => setMenuColapsado(!menuColapsado)}
+        detenidos={detenidos}
+      />
+
+      <div className="principal">
+        <header className="barra-superior">
+          <h1>
+            {IconoTitulo && <IconoTitulo size={20} strokeWidth={1.75} />}
+            {titulo?.etiqueta}
+          </h1>
+          <div className="barra-superior__lado">
+            <span className="reloj mono">{new Date(ahora).toLocaleTimeString('es-HN', { hour12: false })}</span>
+            {permiso === 'default' && (
+              <button
+                className="boton-icono"
+                onClick={async () => setPermiso(await pedirPermisoNotificaciones())}
+                title="Activar notificaciones de Windows"
+                aria-label="Activar notificaciones"
+              >
+                <IconoCampana size={TAM_ICONO} />
+              </button>
+            )}
             <button
-              key={v.id}
-              className={`navegacion__item ${vista === v.id ? 'navegacion__item--activo' : ''}`}
-              onClick={() => setVista(v.id)}
-              aria-current={vista === v.id ? 'page' : undefined}
+              className="boton-icono"
+              onClick={alternarTema}
+              title={tema === 'claro' ? 'Modo noche' : 'Modo día'}
+              aria-label="Cambiar tema"
             >
-              {v.etiqueta}
+              {tema === 'claro' ? <IconoLuna size={TAM_ICONO} /> : <IconoSol size={TAM_ICONO} />}
             </button>
-          ))}
-        </nav>
-        <div className="cabecera__lado">
-          <span className="reloj mono">{new Date(ahora).toLocaleTimeString('es-HN', { hour12: false })}</span>
-          {permiso === 'default' && (
-            <button className="boton boton--secundario" onClick={async () => setPermiso(await pedirPermisoNotificaciones())}>
-              🔔 Notificaciones
+            <button className="boton" onClick={() => setNuevoViaje(true)} disabled={procesos.length === 0}>
+              <IconoAgregar size={TAM_ICONO} /> Nuevo viaje
             </button>
+          </div>
+        </header>
+
+        <main className="contenido">
+          {(errorGeneral || error) && (
+            <p className="error error--barra" role="alert">
+              {errorGeneral ?? error}
+              <button className="boton-icono" onClick={() => setErrorGeneral(null)} aria-label="Cerrar">
+                <IconoCerrar size={TAM_ICONO} />
+              </button>
+            </p>
           )}
-          <button
-            className="boton boton--secundario"
-            onClick={alternarTema}
-            title={tema === 'claro' ? 'Cambiar a modo noche' : 'Cambiar a modo día'}
-            aria-label="Cambiar tema"
-          >
-            {tema === 'claro' ? '🌙' : '☀️'}
-          </button>
-          <button className="boton" onClick={() => setNuevoViaje(true)} disabled={procesos.length === 0}>
-            🚚 Nuevo viaje
-          </button>
-        </div>
-      </header>
 
-      <main className="contenido">
-        {(errorGeneral || error) && (
-          <p className="error error--barra" role="alert">
-            {errorGeneral ?? error}
-            <button className="boton boton--fantasma" onClick={() => setErrorGeneral(null)}>
-              ✕
-            </button>
-          </p>
-        )}
-
-        <PanelAlertas alertas={alertas} onDescartar={descartar} />
-
-        {vista === 'monitoreo' && (
-          <VistaMonitoreo
-            procesos={procesos}
-            grupos={grupos}
-            setGrupos={setGrupos}
-            pestana={pestana}
-            setPestana={setPestana}
-            viajes={viajes}
-            umbrales={umbrales}
-            resumen={resumen}
-            ahora={ahora}
-            cargando={cargando}
-            onCambio={alCambiar}
-            onDescartarAlertas={descartarDeViaje}
-            onError={setErrorGeneral}
-          />
-        )}
-        {vista === 'historial' && <VistaHistorial procesos={procesos} onCambio={() => void alCambiar()} />}
-        {vista === 'motoristas' && <VistaMotoristas procesos={procesos} />}
-        {vista === 'catalogos' && <VistaCatalogos procesos={procesos} />}
-        {vista === 'configuracion' && (
-          <VistaConfiguracion
-            procesos={procesos}
-            umbrales={umbrales}
-            onProcesosCambiados={async () => {
-              await cargarProcesos();
-              await alCambiar();
-            }}
-            onUmbralesGuardados={setUmbrales}
-          />
-        )}
-      </main>
+          {vista === 'monitoreo' && (
+            <VistaMonitoreo
+              procesos={procesos}
+              grupos={grupos}
+              setGrupos={setGrupos}
+              pestana={pestana}
+              setPestana={setPestana}
+              viajes={viajes}
+              umbrales={umbrales}
+              alertas={alertas}
+              onDescartarAlerta={descartar}
+              ahora={ahora}
+              cargando={cargando}
+              onCambio={recargar}
+              onDescartarAlertas={descartarDeViaje}
+              onError={setErrorGeneral}
+            />
+          )}
+          {vista === 'estadisticas' && <VistaEstadisticas />}
+          {vista === 'historial' && <VistaHistorial procesos={procesos} onCambio={() => void recargar()} />}
+          {vista === 'motoristas' && <VistaMotoristas procesos={procesos} />}
+          {vista === 'unidades' && <VistaUnidades procesos={procesos} />}
+          {vista === 'empresas' && <VistaEmpresas procesos={procesos} />}
+          {vista === 'planteles' && <VistaPlanteles procesos={procesos} />}
+          {vista === 'configuracion' && (
+            <VistaConfiguracion
+              procesos={procesos}
+              umbrales={umbrales}
+              onProcesosCambiados={async () => {
+                await cargarProcesos();
+                await recargar();
+              }}
+              onUmbralesGuardados={setUmbrales}
+            />
+          )}
+        </main>
+      </div>
 
       {nuevoViaje && (
         <FormularioViaje
@@ -179,7 +165,7 @@ export function App() {
           onCerrar={() => setNuevoViaje(false)}
           onGuardado={() => {
             setNuevoViaje(false);
-            void alCambiar();
+            void recargar();
           }}
         />
       )}

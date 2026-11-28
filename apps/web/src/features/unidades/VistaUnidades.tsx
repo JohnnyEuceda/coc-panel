@@ -3,6 +3,8 @@ import { useCarga } from '../../shared/hooks/useCarga';
 import { coincide } from '../../shared/lib/texto';
 import { EtiquetaEstado, InsigniaProceso, InterruptorActivo } from '../../shared/ui/Estado';
 import { Modal } from '../../shared/ui/Modal';
+import { BotonIcono } from '../../shared/ui/BotonIcono';
+import { IconoAgregar, IconoBorrar, IconoEditar, IconoUnidades, TAM_ICONO } from '../../shared/ui/iconos';
 import { apiEmpresas } from '../empresas/api';
 import type { Proceso } from '../procesos/tipos';
 import { apiUnidades, type DatosUnidad, type Unidad } from './api';
@@ -63,9 +65,9 @@ export function VistaUnidades({ procesos }: { procesos: Proceso[] }) {
   return (
     <section className="tarjeta">
       <div className="tarjeta__titulo">
-        <h2>🚛 Unidades</h2>
+        <h2>Unidades</h2>
         <button className="boton" onClick={() => abrir()}>
-          ➕ Nueva unidad
+          <IconoAgregar size={TAM_ICONO} /> Nueva unidad
         </button>
       </div>
       <div className="filtros filtros--compactos">
@@ -109,12 +111,8 @@ export function VistaUnidades({ procesos }: { procesos: Proceso[] }) {
                   <EtiquetaEstado activo={u.activo} />
                 </td>
                 <td className="acciones">
-                  <button className="boton boton--fantasma" onClick={() => abrir(u)}>
-                    ✎
-                  </button>
-                  <button className="boton boton--fantasma" onClick={() => eliminar(u)}>
-                    🗑
-                  </button>
+                  <BotonIcono icono={IconoEditar} etiqueta="Editar" onClick={() => abrir(u)} />
+                  <BotonIcono icono={IconoBorrar} etiqueta="Borrar" peligro onClick={() => eliminar(u)} />
                 </td>
               </tr>
             ))}
@@ -126,6 +124,7 @@ export function VistaUnidades({ procesos }: { procesos: Proceso[] }) {
       {edicion && (
         <Modal
           titulo={edicion.id === null ? 'Nueva unidad' : `Editar ${edicion.d.placa}`}
+          icono={IconoUnidades}
           onCerrar={() => setEdicion(null)}
           ancho={680}
           pie={

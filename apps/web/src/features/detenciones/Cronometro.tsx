@@ -1,4 +1,5 @@
 import { formatearDuracion } from '../../shared/lib/formato';
+import { IconoCronometro } from '../../shared/ui/iconos';
 import type { Umbral } from './tipos';
 import { estadoCronometro } from './umbrales';
 
@@ -15,9 +16,12 @@ export function Cronometro({ inicioEn, ahora, umbrales }: Props) {
 
   return (
     <div className={`cronometro cronometro--${estado.nivel}`}>
-      <span className="cronometro__tiempo">⏱ {formatearDuracion(estado.segundos)}</span>
+      <span className="cronometro__tiempo">
+        <IconoCronometro size={16} strokeWidth={1.75} />
+        {formatearDuracion(estado.segundos)}
+      </span>
       <span className="cronometro__paso">
-        {ultimo ? `👉 ${ultimo.mensaje}` : 'Detenido'}
+        {ultimo ? <strong>{ultimo.mensaje}</strong> : 'Detenido'}
         {estado.siguiente && (
           <small> · a los {estado.siguiente.minutos} min: {estado.siguiente.mensaje}</small>
         )}
