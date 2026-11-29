@@ -17,6 +17,14 @@ export interface Viaje {
   destino: { id: number; nombre: string };
   detencionActiva: DetencionActiva | null;
   detenciones: { cantidad: number; minutos: number };
+  /** Cantidad de comentarios históricos. */
+  comentarios: number;
+}
+
+export interface ComentarioViaje {
+  id: number;
+  texto: string;
+  creadoEn: string;
 }
 
 export interface RespuestaViajes {
@@ -72,9 +80,9 @@ export interface FiltroHistorial {
   motoristaId: string;
   empresaId: string;
   unidad: string;
+  /** Viajes que salieron desde esta fecha (inclusive). */
   salidaDesde: string;
-  salidaHasta: string;
-  llegadaDesde: string;
+  /** Viajes que llegaron hasta esta fecha (inclusive). */
   llegadaHasta: string;
   detenciones: 'todas' | 'con' | 'sin';
 }

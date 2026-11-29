@@ -1,16 +1,18 @@
-import { useEffect, useState } from 'react';
+import { Fragment, useEffect, useState } from 'react';
 import { useCarga } from '../../shared/hooks/useCarga';
 import { formatearFechaHora, formatearMinutos } from '../../shared/lib/formato';
 import { compararTexto } from '../../shared/lib/texto';
-import { InsigniaProceso } from '../../shared/ui/Estado';
 import { BotonIcono } from '../../shared/ui/BotonIcono';
+import { InsigniaProceso } from '../../shared/ui/Estado';
 import {
   IconoAnterior,
   IconoBorrar,
+  IconoComentario,
+  IconoContraer,
   IconoDetenido,
   IconoEditar,
+  IconoExpandir,
   IconoLimpiar,
-  IconoLlegada,
   IconoSiguiente,
   TAM_ICONO,
 } from '../../shared/ui/iconos';
@@ -18,10 +20,12 @@ import { apiEmpresas } from '../empresas/api';
 import { apiMotoristas } from '../motoristas/api';
 import type { Proceso } from '../procesos/tipos';
 import { apiViajes } from './api';
+import { DetalleViaje } from './DetalleViaje';
 import { FormularioViaje } from './FormularioViaje';
 import type { FiltroHistorial, Viaje } from './tipos';
 
 const LIMITE = 50;
+const COLUMNAS = 9;
 
 const FILTRO_VACIO: FiltroHistorial = {
   procesoId: '',
@@ -29,8 +33,6 @@ const FILTRO_VACIO: FiltroHistorial = {
   empresaId: '',
   unidad: '',
   salidaDesde: '',
-  salidaHasta: '',
-  llegadaDesde: '',
   llegadaHasta: '',
   detenciones: 'todas',
 };
@@ -41,14 +43,18 @@ interface Props {
   onCambio: () => void;
 }
 
-/** Historial de viajes finalizados con filtros, edición y borrado. */
+/**
+ * Historial de viajes finalizados con filtros, edición y borrado. Al tocar un
+ * viaje se despliega en modo lectura con sus comentarios.
+ */
 export function VistaHistorial({ procesos, onCambio }: Props) {
   const [filtro, setFiltro] = useState<FiltroHistorial>(FILTRO_VACIO);
   const [filtroAplicado, setFiltroAplicado] = useState<FiltroHistorial>(FILTRO_VACIO);
   const [pagina, setPagina] = useState(1);
   const [editando, setEditando] = useState<number | null>(null);
+  const [abierto, setAbierto] = useState<number | null>(null);
 
-  // Aplica los filtros de texto con una pequeña espera (no consulta en cada tecla).
+  // Aplica los filtros con una pequeña espera (no consulta en cada tecla).
   useEffect(() => {
     const t = window.setTimeout(() => {
       setFiltroAplicado(filtro);
@@ -68,7 +74,7 @@ export function VistaHistorial({ procesos, onCambio }: Props) {
   const totalPaginas = datos ? Math.max(1, Math.ceil(datos.total / LIMITE)) : 1;
 
   const eliminar = async (v: Viaje) => {
-    if (!window.confirm(`¿Borrar el viaje #${v.id} (${v.unidad.placa}) y sus detenciones? No se puede deshacer.`)) return;
+    if (!window.confirm(`¿Borrar el viaje #${v.id} (${v.unidad.placa}) con sus detenciones y comentarios? No se puede deshacer.`)) return;
     try {
       await apiViajes.eliminar(v.id);
       await recargar();
@@ -144,14 +150,6 @@ export function VistaHistorial({ procesos, onCambio }: Props) {
           <input type="date" value={filtro.salidaDesde} onChange={(e) => cambiar({ salidaDesde: e.target.value })} />
         </label>
         <label className="campo">
-          <span>Salida hasta</span>
-          <input type="date" value={filtro.salidaHasta} onChange={(e) => cambiar({ salidaHasta: e.target.value })} />
-        </label>
-        <label className="campo">
-          <span>Llegada desde</span>
-          <input type="date" value={filtro.llegadaDesde} onChange={(e) => cambiar({ llegadaDesde: e.target.value })} />
-        </label>
-        <label className="campo">
           <span>Llegada hasta</span>
           <input type="date" value={filtro.llegadaHasta} onChange={(e) => cambiar({ llegadaHasta: e.target.value })} />
         </label>
@@ -178,57 +176,70 @@ export function VistaHistorial({ procesos, onCambio }: Props) {
                 <th>Ruta</th>
                 <th>Salida</th>
                 <th>Llegada</th>
-                <th>Duración</th>
                 <th>Detenciones</th>
-                <th>Observaciones</th>
                 <th aria-label="Acciones" />
               </tr>
             </thead>
             <tbody>
               {datos.viajes.map((v) => {
-                const minutos = v.llegadaEn ? (Date.parse(v.llegadaEn) - Date.parse(v.salidaEn)) / 60_000 : 0;
+                const estaAbierto = abierto === v.id;
                 return (
-                  <tr key={v.id}>
-                    <td className="mono sub">{v.id}</td>
-                    <td>
-                      <InsigniaProceso nombre={v.proceso.nombre} color={v.proceso.color} />
-                    </td>
-                    <td>
-                      <strong>{v.unidad.placa}</strong>
-                      <small className="sub">
-                        {v.unidad.registro ? `Reg ${v.unidad.registro} · ` : ''}
-                        {v.empresa.nombre}
-                      </small>
-                    </td>
-                    <td>{v.motorista.nombre}</td>
-                    <td>
-                      {v.origen.nombre} → {v.destino.nombre}
-                    </td>
-                    <td className="nowrap">{formatearFechaHora(v.salidaEn)}</td>
-                    <td className="nowrap">{formatearFechaHora(v.llegadaEn)}</td>
-                    <td className="nowrap">{formatearMinutos(minutos)}</td>
-                    <td className="nowrap">
-                      {v.detenciones.cantidad > 0 ? (
-                        <span className="texto-aviso con-icono">
-                          <IconoDetenido size={14} /> {v.detenciones.cantidad} · {formatearMinutos(v.detenciones.minutos)}
-                        </span>
-                      ) : (
-                        <span className="sub">—</span>
-                      )}
-                    </td>
-                    <td>
-                      {v.observaciones && <small className="sub">{v.observaciones}</small>}
-                      {v.observacionFinal && (
+                  <Fragment key={v.id}>
+                    <tr
+                      className={`fila--clic ${estaAbierto ? 'fila--abierta' : ''}`}
+                      onClick={() => setAbierto(estaAbierto ? null : v.id)}
+                      aria-expanded={estaAbierto}
+                      title="Clic para ver el detalle y los comentarios"
+                    >
+                      <td className="mono sub">{v.id}</td>
+                      <td>
+                        <InsigniaProceso nombre={v.proceso.nombre} color={v.proceso.color} />
+                      </td>
+                      <td>
+                        <strong>{v.unidad.placa}</strong>
                         <small className="sub">
-                          <IconoLlegada size={12} /> {v.observacionFinal}
+                          {v.unidad.registro ? `Reg ${v.unidad.registro} · ` : ''}
+                          {v.empresa.nombre}
                         </small>
-                      )}
-                    </td>
-                    <td className="acciones">
-                      <BotonIcono icono={IconoEditar} etiqueta="Editar" onClick={() => setEditando(v.id)} />
-                      <BotonIcono icono={IconoBorrar} etiqueta="Borrar" peligro onClick={() => eliminar(v)} />
-                    </td>
-                  </tr>
+                      </td>
+                      <td>{v.motorista.nombre}</td>
+                      <td>
+                        {v.origen.nombre} → {v.destino.nombre}
+                      </td>
+                      <td className="nowrap">{formatearFechaHora(v.salidaEn)}</td>
+                      <td className="nowrap">{formatearFechaHora(v.llegadaEn)}</td>
+                      <td className="nowrap">
+                        {v.detenciones.cantidad > 0 ? (
+                          <span className="texto-aviso con-icono">
+                            <IconoDetenido size={14} /> {v.detenciones.cantidad} · {formatearMinutos(v.detenciones.minutos)}
+                          </span>
+                        ) : (
+                          <span className="sub">—</span>
+                        )}
+                      </td>
+                      <td className="acciones" onClick={(e) => e.stopPropagation()}>
+                        {v.comentarios > 0 && (
+                          <span className="indicador" title={`${v.comentarios} comentarios`}>
+                            <IconoComentario size={14} /> {v.comentarios}
+                          </span>
+                        )}
+                        <BotonIcono icono={IconoEditar} etiqueta="Editar" onClick={() => setEditando(v.id)} />
+                        <BotonIcono icono={IconoBorrar} etiqueta="Borrar" peligro onClick={() => eliminar(v)} />
+                        <BotonIcono
+                          icono={estaAbierto ? IconoContraer : IconoExpandir}
+                          etiqueta={estaAbierto ? 'Ocultar detalle' : 'Ver detalle y comentarios'}
+                          onClick={() => setAbierto(estaAbierto ? null : v.id)}
+                        />
+                      </td>
+                    </tr>
+                    {estaAbierto && (
+                      <tr className="fila-detalle">
+                        <td colSpan={COLUMNAS}>
+                          <DetalleViaje viaje={v} onComentarioAgregado={() => void recargar()} />
+                        </td>
+                      </tr>
+                    )}
+                  </Fragment>
                 );
               })}
             </tbody>

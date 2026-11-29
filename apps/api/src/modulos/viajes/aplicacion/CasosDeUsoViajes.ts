@@ -1,8 +1,10 @@
 import { NoEncontrado } from '../../../shared/dominio/errores';
 import type { Reloj } from '../../../shared/dominio/Reloj';
-import { textoOpcional } from '../../../shared/dominio/validacion';
+import { textoOpcional, textoRequerido } from '../../../shared/dominio/validacion';
 import {
+  MAX_COMENTARIO,
   validarCoherencia,
+  type ComentarioViaje,
   validarEdicionViaje,
   validarNuevoViaje,
   validarPuedeFinalizar,
@@ -101,6 +103,29 @@ export class FinalizarViaje {
       this.reloj.ahora(),
       textoOpcional(observacionFinal, 'El comentario final', 500),
     );
+  }
+}
+
+export class ListarComentariosViaje {
+  constructor(private readonly repositorio: RepositorioViajes) {}
+
+  async ejecutar(viajeId: number): Promise<ComentarioViaje[]> {
+    if ((await this.repositorio.obtenerEstado(viajeId)) === null) throw noExiste(viajeId);
+    return this.repositorio.listarComentarios(viajeId);
+  }
+}
+
+/** Agrega un comentario histórico (en ruta o finalizado). No se editan ni borran. */
+export class AgregarComentarioViaje {
+  constructor(
+    private readonly repositorio: RepositorioViajes,
+    private readonly reloj: Reloj,
+  ) {}
+
+  async ejecutar(viajeId: number, texto: string): Promise<ComentarioViaje> {
+    const limpio = textoRequerido(texto, 'El comentario', MAX_COMENTARIO);
+    if ((await this.repositorio.obtenerEstado(viajeId)) === null) throw noExiste(viajeId);
+    return this.repositorio.agregarComentario(viajeId, limpio, this.reloj.ahora());
   }
 }
 

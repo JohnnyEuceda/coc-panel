@@ -152,7 +152,20 @@ export interface ViajeDetalle {
   readonly destino: { id: number; nombre: string };
   readonly detencionActiva: { id: number; inicioEn: string; motivo: string | null } | null;
   readonly detenciones: { cantidad: number; minutos: number };
+  /** Cantidad de comentarios históricos del viaje. */
+  readonly comentarios: number;
 }
+
+// ---------------------------------------------------------------------------
+// Comentarios históricos del viaje (solo se agregan; quedan como bitácora)
+// ---------------------------------------------------------------------------
+export interface ComentarioViaje {
+  readonly id: number;
+  readonly texto: string;
+  readonly creadoEn: string;
+}
+
+export const MAX_COMENTARIO = 1000;
 
 export interface FiltroViajes {
   readonly procesoIds: readonly number[];

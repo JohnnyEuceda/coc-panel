@@ -1,16 +1,18 @@
 import { DatosInvalidos } from '../../../shared/dominio/errores';
-import { idsUnicos, textoRequerido } from '../../../shared/dominio/validacion';
+import { idsUnicos, textoOpcional, textoRequerido } from '../../../shared/dominio/validacion';
 
 /** Empresa de transporte (tercerizada o flota propia) y los procesos a los que da transporte. */
 export interface Empresa {
   readonly id: number;
   readonly nombre: string;
+  readonly comentarios: string | null;
   readonly activo: boolean;
   readonly procesoIds: number[];
 }
 
 export interface DatosEmpresa {
   readonly nombre: string;
+  readonly comentarios: string | null;
   readonly activo: boolean;
   readonly procesoIds: readonly number[];
 }
@@ -26,7 +28,12 @@ export function normalizarEmpresa(datos: DatosEmpresa): DatosEmpresa {
   if (procesoIds.length === 0) {
     throw new DatosInvalidos('La empresa debe dar transporte al menos a un proceso.');
   }
-  return { nombre: textoRequerido(datos.nombre, 'El nombre de la empresa', 120), activo: datos.activo, procesoIds };
+  return {
+    nombre: textoRequerido(datos.nombre, 'El nombre de la empresa', 120),
+    comentarios: textoOpcional(datos.comentarios, 'Los comentarios', 1000),
+    activo: datos.activo,
+    procesoIds,
+  };
 }
 
 /**

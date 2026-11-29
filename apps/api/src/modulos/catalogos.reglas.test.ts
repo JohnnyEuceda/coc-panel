@@ -19,7 +19,9 @@ describe('procesos', () => {
 
 describe('empresas', () => {
   it('exige al menos un proceso y no deja quitar procesos en uso', () => {
-    expect(() => normalizarEmpresa({ nombre: 'A', activo: true, procesoIds: [] })).toThrow('al menos a un proceso');
+    expect(() => normalizarEmpresa({ nombre: 'A', comentarios: null, activo: true, procesoIds: [] })).toThrow(
+      'al menos a un proceso',
+    );
     expect(() => validarProcesosEnUso([1], [{ procesoId: 2, nombre: 'Granel' }])).toThrow('"Granel"');
     expect(() => validarProcesosEnUso([1, 2], [{ procesoId: 2, nombre: 'Granel' }])).not.toThrow();
   });
@@ -65,18 +67,30 @@ describe('unidades', () => {
       empresaId: 1,
       procesoId: 1,
       activo: true,
+      gps: { plataforma: ' Wialon ', usuario: '', contrasena: ' con espacio ' },
     });
     expect(u.placa).toBe('TCB-1028');
     expect(u.registro).toBe('1028');
+    expect(u.gps).toEqual({ plataforma: 'Wialon', usuario: null, contrasena: ' con espacio ' });
     expect(() => validarProcesoDeEmpresa(3, [1, 2])).toThrow('no da transporte');
   });
 });
 
 describe('planteles', () => {
-  it('quita roles duplicados y exige al menos uno', () => {
+  const base = {
+    nombre: 'Granja 1',
+    tipoPlantelId: 1,
+    latitud: null,
+    longitud: null,
+    enlaceMapa: null,
+    comentarios: null,
+    activo: true,
+    roles: [{ procesoId: 1, rol: 'ORIGEN' as const }],
+  };
+
+  it('quita roles duplicados y exige al menos una casilla', () => {
     const p = normalizarPlantel({
-      nombre: 'Granja 1',
-      activo: true,
+      ...base,
       roles: [
         { procesoId: 1, rol: 'ORIGEN' },
         { procesoId: 1, rol: 'ORIGEN' },
@@ -84,6 +98,21 @@ describe('planteles', () => {
       ],
     });
     expect(p.roles).toHaveLength(2);
-    expect(() => normalizarPlantel({ nombre: 'X', activo: true, roles: [] })).toThrow('al menos un proceso');
+    expect(() => normalizarPlantel({ ...base, roles: [] })).toThrow('al menos una casilla');
+  });
+
+  it('coordenadas juntas y en rango; enlace http(s)', () => {
+    expect(() => normalizarPlantel({ ...base, latitud: 15.8 })).toThrow('juntas');
+    expect(() => normalizarPlantel({ ...base, latitud: 95, longitud: -87 })).toThrow('latitud');
+    expect(() => normalizarPlantel({ ...base, enlaceMapa: 'maps.google.com' })).toThrow('http');
+    const ok = normalizarPlantel({
+      ...base,
+      latitud: 15.82,
+      longitud: -87.92,
+      enlaceMapa: ' https://maps.google.com/?q=15.82,-87.92 ',
+      comentarios: '  ',
+    });
+    expect(ok.enlaceMapa).toBe('https://maps.google.com/?q=15.82,-87.92');
+    expect(ok.comentarios).toBeNull();
   });
 });

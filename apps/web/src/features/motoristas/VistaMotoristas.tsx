@@ -1,4 +1,6 @@
 import { useMemo, useState } from 'react';
+import { useFiltros } from '../../shared/hooks/useFiltros';
+import { BotonQuitarFiltros, EncabezadoOrden } from '../../shared/ui/Filtros';
 import { useCarga } from '../../shared/hooks/useCarga';
 import { formatearFechaHora } from '../../shared/lib/formato';
 import { coincide } from '../../shared/lib/texto';
@@ -23,18 +25,22 @@ type FiltroEstado = 'todos' | 'activos' | 'inactivos' | 'lista-negra';
 export function VistaMotoristas({ procesos }: { procesos: Proceso[] }) {
   const { datos, error, recargar } = useCarga(() => apiMotoristas.listar());
   const empresas = useCarga(() => apiEmpresas.listar()).datos ?? [];
-  const [busqueda, setBusqueda] = useState('');
-  const [estado, setEstado] = useState<FiltroEstado>('todos');
   const [editando, setEditando] = useState<Motorista | 'nuevo' | null>(null);
+  const f = useFiltros({ busqueda: '', empresaId: '', procesoId: '', estado: 'todos' });
 
   const porId = useMemo(() => new Map(procesos.map((p) => [p.id, p])), [procesos]);
 
-  const lista = (datos ?? []).filter((m) => {
+  // Los filtros se acumulan: cada uno restringe más la lista.
+  const filtrados = (datos ?? []).filter((m) => {
+    const estado = f.filtros.estado as FiltroEstado;
     if (estado === 'activos' && (!m.activo || m.bloqueo)) return false;
     if (estado === 'inactivos' && m.activo) return false;
     if (estado === 'lista-negra' && !m.bloqueo) return false;
-    return coincide(busqueda, m.nombreCompleto, m.dni, m.telefono, m.empresa.nombre);
+    if (f.filtros.empresaId && m.empresa.id !== Number(f.filtros.empresaId)) return false;
+    if (f.filtros.procesoId && !m.procesoIds.includes(Number(f.filtros.procesoId))) return false;
+    return coincide(f.filtros.busqueda, m.nombreCompleto, m.dni, m.telefono, m.empresa.nombre);
   });
+  const lista = f.ordenar(filtrados, (m) => m.nombreCompleto);
   const enListaNegra = (datos ?? []).filter((m) => m.bloqueo).length;
 
   const accion = async (fn: () => Promise<unknown>) => {
@@ -71,26 +77,50 @@ export function VistaMotoristas({ procesos }: { procesos: Proceso[] }) {
         </button>
       </div>
 
-      <div className="filtros filtros--compactos">
+      <div className="filtros">
         <label className="campo">
           <span>Buscar</span>
           <input
             type="search"
-            value={busqueda}
-            onChange={(e) => setBusqueda(e.target.value)}
-            placeholder="Nombre, DNI, teléfono o empresa"
+            value={f.filtros.busqueda}
+            onChange={(e) => f.cambiar({ busqueda: e.target.value })}
+            placeholder="Nombre, DNI o teléfono"
           />
         </label>
         <label className="campo">
+          <span>Empresa</span>
+          <select value={f.filtros.empresaId} onChange={(e) => f.cambiar({ empresaId: e.target.value })}>
+            <option value="">Todas</option>
+            {empresas.map((e) => (
+              <option key={e.id} value={e.id}>
+                {e.nombre}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="campo">
+          <span>Proceso</span>
+          <select value={f.filtros.procesoId} onChange={(e) => f.cambiar({ procesoId: e.target.value })}>
+            <option value="">Todos</option>
+            {procesos.map((p) => (
+              <option key={p.id} value={p.id}>
+                {p.nombre}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="campo">
           <span>Estado</span>
-          <select value={estado} onChange={(e) => setEstado(e.target.value as FiltroEstado)}>
+          <select value={f.filtros.estado} onChange={(e) => f.cambiar({ estado: e.target.value })}>
             <option value="todos">Todos</option>
             <option value="activos">Activos</option>
             <option value="inactivos">Inactivos</option>
             <option value="lista-negra">Lista negra ({enListaNegra})</option>
           </select>
         </label>
+        <BotonQuitarFiltros activos={f.activos} onQuitar={f.quitarTodos} />
       </div>
+      <p className="contadores">{datos && `${lista.length} de ${datos.length} motoristas`}</p>
 
       {error && <p className="error">{error}</p>}
 
@@ -98,7 +128,7 @@ export function VistaMotoristas({ procesos }: { procesos: Proceso[] }) {
         <table className="tabla">
           <thead>
             <tr>
-              <th>Nombre</th>
+              <EncabezadoOrden etiqueta="Nombre" direccion={f.direccion} onAlternar={f.alternarOrden} />
               <th>DNI</th>
               <th>Teléfono</th>
               <th>Empresa</th>

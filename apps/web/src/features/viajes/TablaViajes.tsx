@@ -1,17 +1,20 @@
-import type { CSSProperties } from 'react';
+import { Fragment, useState, type CSSProperties } from 'react';
 import { formatearDuracion, formatearHora } from '../../shared/lib/formato';
 import { BotonIcono } from '../../shared/ui/BotonIcono';
 import {
+  IconoComentario,
+  IconoContraer,
   IconoDetener,
   IconoEditar,
+  IconoExpandir,
   IconoLlegada,
   IconoReanudar,
-  IconoTelefono,
   TAM_ICONO,
 } from '../../shared/ui/iconos';
 import { Cronometro } from '../detenciones/Cronometro';
 import type { UmbralConfigurado } from '../detenciones/tipos';
 import { estadoCronometro, resolverUmbrales } from '../detenciones/umbrales';
+import { DetalleViaje } from './DetalleViaje';
 import type { Viaje } from './tipos';
 
 interface Props {
@@ -23,10 +26,19 @@ interface Props {
   onReanudar: (viaje: Viaje) => void;
   onEditar: (viaje: Viaje) => void;
   onFinalizar: (viaje: Viaje) => void;
+  onComentarioAgregado: () => void;
 }
 
-/** Todos los viajes en ruta de los procesos visibles, en una sola tabla. */
-export function TablaViajes({ viajes, umbrales, ahora, ocupado, onDetener, onReanudar, onEditar, onFinalizar }: Props) {
+const COLUMNAS = 8;
+
+/**
+ * Viajes en ruta en una tabla limpia. Al tocar un viaje se despliega en modo
+ * lectura con su bitácora de comentarios.
+ */
+export function TablaViajes(p: Props) {
+  const { viajes, umbrales, ahora, ocupado } = p;
+  const [abierto, setAbierto] = useState<number | null>(null);
+
   if (viajes.length === 0) {
     return <p className="vacio">No hay viajes en ruta para los procesos de esta pestaña.</p>;
   }
@@ -36,7 +48,6 @@ export function TablaViajes({ viajes, umbrales, ahora, ocupado, onDetener, onRea
       <table className="tabla">
         <thead>
           <tr>
-            <th>#</th>
             <th>Proceso</th>
             <th>Unidad</th>
             <th>Motorista</th>
@@ -53,63 +64,71 @@ export function TablaViajes({ viajes, umbrales, ahora, ocupado, onDetener, onRea
             const propios = resolverUmbrales(umbrales, v.proceso.id);
             const nivel = det ? estadoCronometro(Date.parse(det.inicioEn), ahora, propios).nivel : null;
             const deshabilitado = ocupado === v.id;
+            const estaAbierto = abierto === v.id;
             return (
-              <tr
-                key={v.id}
-                className={`fila ${nivel ? `fila--${nivel}` : ''}`}
-                style={{ '--color-proceso': v.proceso.color } as CSSProperties}
-              >
-                <td className="mono sub">{v.id}</td>
-                <td>
-                  <span className="insignia">{v.proceso.nombre}</span>
-                </td>
-                <td>
-                  <strong>{v.unidad.placa}</strong>
-                  <small className="sub">
-                    {v.unidad.registro ? `Reg ${v.unidad.registro} · ` : ''}
-                    {v.unidad.tipo} · {v.empresa.nombre}
-                  </small>
-                </td>
-                <td>
-                  {v.motorista.nombre}
-                  {v.motorista.telefono && (
+              <Fragment key={v.id}>
+                <tr
+                  className={`fila fila--clic ${nivel ? `fila--${nivel}` : ''} ${estaAbierto ? 'fila--abierta' : ''}`}
+                  style={{ '--color-proceso': v.proceso.color } as CSSProperties}
+                  onClick={() => setAbierto(estaAbierto ? null : v.id)}
+                  aria-expanded={estaAbierto}
+                  title="Clic para ver el detalle y los comentarios"
+                >
+                  <td>
+                    <span className="insignia">{v.proceso.nombre}</span>
+                  </td>
+                  <td>
+                    <strong>{v.unidad.placa}</strong>
                     <small className="sub">
-                      <IconoTelefono size={12} /> {v.motorista.telefono}
+                      {v.unidad.registro ? `Reg ${v.unidad.registro} · ` : ''}
+                      {v.unidad.tipo} · {v.empresa.nombre}
                     </small>
-                  )}
-                </td>
-                <td>
-                  {v.origen.nombre} → {v.destino.nombre}
-                  {v.observaciones && <small className="sub">{v.observaciones}</small>}
-                </td>
-                <td>{formatearHora(v.salidaEn)}</td>
-                <td className="mono">{formatearDuracion((ahora - Date.parse(v.salidaEn)) / 1000)}</td>
-                <td>
-                  {det ? (
-                    <Cronometro inicioEn={det.inicioEn} ahora={ahora} umbrales={propios} />
-                  ) : (
-                    <span className="estado-ruta">En ruta</span>
-                  )}
-                </td>
-                <td className="acciones">
-                  {det ? (
-                    <button className="boton boton--exito" disabled={deshabilitado} onClick={() => onReanudar(v)}>
-                      <IconoReanudar size={TAM_ICONO} /> Reanudó
-                    </button>
-                  ) : (
-                    <button className="boton boton--peligro" disabled={deshabilitado} onClick={() => onDetener(v)}>
-                      <IconoDetener size={TAM_ICONO} /> Detenido
-                    </button>
-                  )}
-                  <BotonIcono icono={IconoEditar} etiqueta="Editar viaje" disabled={deshabilitado} onClick={() => onEditar(v)} />
-                  <BotonIcono
-                    icono={IconoLlegada}
-                    etiqueta="Llegó a destino"
-                    disabled={deshabilitado}
-                    onClick={() => onFinalizar(v)}
-                  />
-                </td>
-              </tr>
+                  </td>
+                  <td>{v.motorista.nombre}</td>
+                  <td>
+                    {v.origen.nombre} → {v.destino.nombre}
+                  </td>
+                  <td>{formatearHora(v.salidaEn)}</td>
+                  <td className="mono">{formatearDuracion((ahora - Date.parse(v.salidaEn)) / 1000)}</td>
+                  <td>
+                    {det ? (
+                      <Cronometro inicioEn={det.inicioEn} ahora={ahora} umbrales={propios} />
+                    ) : (
+                      <span className="estado-ruta">En ruta</span>
+                    )}
+                  </td>
+                  <td className="acciones" onClick={(e) => e.stopPropagation()}>
+                    {v.comentarios > 0 && (
+                      <span className="indicador" title={`${v.comentarios} comentarios`}>
+                        <IconoComentario size={14} /> {v.comentarios}
+                      </span>
+                    )}
+                    {det ? (
+                      <button className="boton boton--exito" disabled={deshabilitado} onClick={() => p.onReanudar(v)}>
+                        <IconoReanudar size={TAM_ICONO} /> Reanudó
+                      </button>
+                    ) : (
+                      <button className="boton boton--peligro" disabled={deshabilitado} onClick={() => p.onDetener(v)}>
+                        <IconoDetener size={TAM_ICONO} /> Detenido
+                      </button>
+                    )}
+                    <BotonIcono icono={IconoEditar} etiqueta="Editar viaje" disabled={deshabilitado} onClick={() => p.onEditar(v)} />
+                    <BotonIcono icono={IconoLlegada} etiqueta="Llegó a destino" disabled={deshabilitado} onClick={() => p.onFinalizar(v)} />
+                    <BotonIcono
+                      icono={estaAbierto ? IconoContraer : IconoExpandir}
+                      etiqueta={estaAbierto ? 'Ocultar detalle' : 'Ver detalle y comentarios'}
+                      onClick={() => setAbierto(estaAbierto ? null : v.id)}
+                    />
+                  </td>
+                </tr>
+                {estaAbierto && (
+                  <tr className="fila-detalle">
+                    <td colSpan={COLUMNAS}>
+                      <DetalleViaje viaje={v} onComentarioAgregado={p.onComentarioAgregado} />
+                    </td>
+                  </tr>
+                )}
+              </Fragment>
             );
           })}
         </tbody>

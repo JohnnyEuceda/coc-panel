@@ -3,6 +3,8 @@ import type { BaseDeDatos } from '../../shared/infraestructura/db/BaseDeDatos';
 import type { ModuloHttp } from '../../shared/http/ModuloHttp';
 import {
   ActualizarViaje,
+  AgregarComentarioViaje,
+  ListarComentariosViaje,
   ConsultarHistorial,
   EliminarViaje,
   FinalizarViaje,
@@ -17,6 +19,8 @@ import { RepositorioViajesPg } from './infraestructura/RepositorioViajesPg';
 export function crearModuloViajes(db: BaseDeDatos, reloj: Reloj, zonaHoraria: string): ModuloHttp {
   const repositorio = new RepositorioViajesPg(db, zonaHoraria);
   const casos = {
+    listarComentarios: new ListarComentariosViaje(repositorio),
+    agregarComentario: new AgregarComentarioViaje(repositorio, reloj),
     listar: new ListarViajes(repositorio),
     historial: new ConsultarHistorial(repositorio),
     obtener: new ObtenerViaje(repositorio),

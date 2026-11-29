@@ -1,4 +1,5 @@
 import type {
+  ComentarioViaje,
   DatosEdicionViaje,
   EstadoViaje,
   FiltroHistorial,
@@ -20,6 +21,8 @@ export interface RepositorioViajes {
   /** Marca el viaje como finalizado y cierra su detención abierta, si la hay. */
   finalizar(id: number, llegadaEn: Date, observacionFinal: string | null): Promise<void>;
   eliminar(id: number): Promise<boolean>;
+  listarComentarios(viajeId: number): Promise<ComentarioViaje[]>;
+  agregarComentario(viajeId: number, texto: string, en: Date): Promise<ComentarioViaje>;
 }
 
 /** Hechos de los catálogos que necesitan las reglas de un viaje. */

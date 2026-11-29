@@ -29,6 +29,7 @@ services:
       DATABASE_URL: postgres://${POSTGRES_USER:-coc}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-coc}
       PORT: 3000
       CARGAR_DATOS_DEMO: ${CARGAR_DATOS_DEMO:-true}
+      CLAVE_CIFRADO: ${CLAVE_CIFRADO:?Define CLAVE_CIFRADO en .env (iniciar.bat la genera)}
       LOG_LEVEL: ${LOG_LEVEL:-info}
       TZ: America/Tegucigalpa
     depends_on:

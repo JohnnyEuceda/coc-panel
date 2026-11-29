@@ -27,10 +27,10 @@ FROM (VALUES
 JOIN grupo g   ON g.nombre = x.grupo
 JOIN proceso p ON p.codigo = x.proceso;
 
-INSERT INTO empresa (nombre) VALUES
-    ('Transportes Demo Norte'),
-    ('Transportes Demo Sur'),
-    ('Flota Propia (demo)');
+INSERT INTO empresa (nombre, comentarios) VALUES
+    ('Transportes Demo Norte', 'Demo: GPS en dos plataformas (una por proceso).'),
+    ('Transportes Demo Sur',   NULL),
+    ('Flota Propia (demo)',    'Demo: unidades propias de CMI.');
 
 INSERT INTO empresa_proceso (empresa_id, proceso_id)
 SELECT e.id, p.id
@@ -53,7 +53,8 @@ INSERT INTO tipo_unidad (codigo, nombre, es_remolque) VALUES
     ('THERMO',    'Furgón refrigerado (Thermo King)', TRUE),
     ('CAM_REF',   'Camión pequeño refrigerado',       FALSE),
     ('CAM_INC',   'Camioncito climatizado',           FALSE),
-    ('CAJON',     'Cajón seco',                       TRUE);
+    ('CAJON',     'Cajón seco',                       TRUE)
+ON CONFLICT (codigo) DO NOTHING; -- Cabezal y Camión ya los crea la migración 005
 
 INSERT INTO unidad (placa, numero_registro, tipo_unidad_id, empresa_id, proceso_id)
 SELECT x.placa, x.reg, t.id, e.id, p.id
@@ -104,6 +105,30 @@ INSERT INTO ubicacion (nombre) VALUES
     ('Reproductora Támara'), ('Granja Demo 1'), ('Granja Demo 2'),
     ('Distribuidora Tiloarque'), ('Distribuidora San Pedro Sula'), ('Distribuidora Choluteca'),
     ('Terminal TEH Puerto Cortés'), ('Bodega Coalsa 2'), ('Cliente Demo'), ('Frontera Guatemala (demo)');
+
+-- Tipos de plantel de la demo (los base los crea la migración 005)
+INSERT INTO tipo_ubicacion (codigo, nombre) VALUES ('PUERTO', 'Puerto'), ('FRONTERA', 'Frontera / aduana')
+ON CONFLICT (codigo) DO NOTHING;
+
+UPDATE ubicacion u SET tipo_ubicacion_id = t.id
+FROM (VALUES
+    ('Planta de Proceso Sosoa', 'PLANTA'), ('Planta ABA Granel', 'PLANTA'), ('Incubadora Comayagua', 'PLANTA'),
+    ('Reproductora Támara', 'GRANJA'), ('Granja Demo 1', 'GRANJA'), ('Granja Demo 2', 'GRANJA'),
+    ('Distribuidora Tiloarque', 'CD'), ('Distribuidora San Pedro Sula', 'CD'), ('Distribuidora Choluteca', 'CD'),
+    ('Terminal TEH Puerto Cortés', 'PUERTO'), ('Bodega Coalsa 2', 'BODEGA'), ('Cliente Demo', 'CLIENTE'),
+    ('Frontera Guatemala (demo)', 'FRONTERA')
+) AS x (nombre, tipo)
+JOIN tipo_ubicacion t ON t.codigo = x.tipo
+WHERE u.nombre = x.nombre;
+
+-- Coordenadas aproximadas de ciudades (ejemplo), enlace al mapa y comentarios
+UPDATE ubicacion SET latitud = 15.8250, longitud = -87.9290,
+       enlace_mapa = 'https://www.google.com/maps?q=15.8250,-87.9290',
+       comentarios = 'Demo: punto de referencia en Puerto Cortés.'
+ WHERE nombre = 'Planta ABA Granel';
+UPDATE ubicacion SET latitud = 14.0723, longitud = -87.1921,
+       enlace_mapa = 'https://www.google.com/maps?q=14.0723,-87.1921'
+ WHERE nombre = 'Distribuidora Tiloarque';
 
 -- Roles por proceso: Granel sale de Planta ABA Granel hacia granjas/clientes, etc.
 INSERT INTO ubicacion_proceso (ubicacion_id, proceso_id, rol)

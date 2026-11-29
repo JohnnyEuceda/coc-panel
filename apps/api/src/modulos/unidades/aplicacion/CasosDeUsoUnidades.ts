@@ -2,10 +2,10 @@ import { NoEncontrado } from '../../../shared/dominio/errores';
 import {
   normalizarUnidad,
   validarProcesoDeEmpresa,
+  type AccesoGps,
   type ConsultaEmpresasUnidad,
   type DatosUnidad,
   type RepositorioUnidades,
-  type TipoUnidad,
   type Unidad,
 } from '../dominio/Unidad';
 
@@ -16,14 +16,6 @@ export class ListarUnidades {
 
   ejecutar(): Promise<Unidad[]> {
     return this.repositorio.listar();
-  }
-}
-
-export class ListarTiposUnidad {
-  constructor(private readonly repositorio: RepositorioUnidades) {}
-
-  ejecutar(): Promise<TipoUnidad[]> {
-    return this.repositorio.listarTipos();
   }
 }
 
@@ -49,6 +41,17 @@ export class CrearUnidad extends GuardarUnidadBase {
 export class ActualizarUnidad extends GuardarUnidadBase {
   async ejecutar(id: number, datos: DatosUnidad): Promise<void> {
     if (!(await this.repositorio.actualizar(id, await this.validar(datos)))) throw noExiste(id);
+  }
+}
+
+/** Datos de acceso GPS de una unidad, para el formulario de edición (no van en el listado). */
+export class ObtenerAccesoGpsUnidad {
+  constructor(private readonly repositorio: RepositorioUnidades) {}
+
+  async ejecutar(id: number): Promise<AccesoGps> {
+    const acceso = await this.repositorio.obtenerAccesoGps(id);
+    if (!acceso) throw noExiste(id);
+    return acceso;
   }
 }
 

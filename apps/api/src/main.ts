@@ -2,6 +2,7 @@ import path from 'node:path';
 import { leerEntorno } from './config/entorno';
 import { relojDelSistema } from './shared/dominio/Reloj';
 import { crearBaseDeDatos } from './shared/infraestructura/db/BaseDeDatos';
+import { CifradorAes } from './shared/infraestructura/CifradorAes';
 import { migrar } from './shared/infraestructura/db/migraciones';
 import type { ModuloHttp } from './shared/http/ModuloHttp';
 import { crearServidor } from './servidor';
@@ -26,6 +27,7 @@ async function iniciar(): Promise<void> {
   const db = crearBaseDeDatos(entorno.DATABASE_URL);
   const reloj = relojDelSistema;
   const zona = entorno.ZONA_HORARIA;
+  const cifrador = new CifradorAes(entorno.CLAVE_CIFRADO);
 
   await migrar(
     db,
@@ -42,7 +44,7 @@ async function iniciar(): Promise<void> {
     crearModuloGrupos(db),
     crearModuloEmpresas(db),
     crearModuloMotoristas(db, reloj),
-    crearModuloUnidades(db),
+    crearModuloUnidades(db, cifrador),
     crearModuloPlanteles(db),
     crearModuloCatalogos(db),
     crearModuloViajes(db, reloj, zona),

@@ -13,15 +13,23 @@ interface Props {
   ancho?: number;
 }
 
-/** Ventana modal reutilizable. Escape cierra. */
+/** Pila de modales abiertos: Escape solo cierra el de arriba. */
+const pila: symbol[] = [];
+
+/** Ventana modal reutilizable. Escape cierra la ventana superior. */
 export function Modal({ titulo, icono: Icono, onCerrar, children, pie, ancho = 760 }: Props) {
   useEffect(() => {
+    const yo = Symbol(titulo);
+    pila.push(yo);
     const alPresionar = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onCerrar();
+      if (e.key === 'Escape' && pila[pila.length - 1] === yo) onCerrar();
     };
     window.addEventListener('keydown', alPresionar);
-    return () => window.removeEventListener('keydown', alPresionar);
-  }, [onCerrar]);
+    return () => {
+      window.removeEventListener('keydown', alPresionar);
+      pila.splice(pila.indexOf(yo), 1);
+    };
+  }, [onCerrar, titulo]);
 
   return (
     <div className="modal" role="dialog" aria-modal="true" aria-label={titulo}>

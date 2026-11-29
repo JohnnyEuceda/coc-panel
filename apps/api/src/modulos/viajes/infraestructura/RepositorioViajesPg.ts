@@ -1,5 +1,6 @@
 import type { BaseDeDatos } from '../../../shared/infraestructura/db/BaseDeDatos';
 import type {
+  ComentarioViaje,
   DatosEdicionViaje,
   EstadoViaje,
   FiltroHistorial,
@@ -40,6 +41,7 @@ interface FilaViaje {
   detencion_motivo: string | null;
   detenciones_cantidad: number;
   detenciones_minutos: number;
+  comentarios: number;
 }
 
 /**
@@ -55,7 +57,8 @@ const SQL_DETALLE = `
          o.id  AS origen_id,   o.nombre AS origen_nombre,
          d.id  AS destino_id,  d.nombre AS destino_nombre,
          dt.id AS detencion_id, dt.inicio_en AS detencion_inicio_en, dt.motivo AS detencion_motivo,
-         tot.cantidad AS detenciones_cantidad, tot.minutos AS detenciones_minutos
+         tot.cantidad AS detenciones_cantidad, tot.minutos AS detenciones_minutos,
+         (SELECT count(*)::int FROM viaje_comentario c WHERE c.viaje_id = v.id) AS comentarios
   FROM viaje v
   JOIN estado_viaje e  ON e.id  = v.estado_viaje_id
   JOIN proceso p       ON p.id  = v.proceso_id
@@ -202,6 +205,22 @@ export class RepositorioViajesPg implements RepositorioViajes, ConsultaReglasVia
     return (await this.db.consultar('DELETE FROM viaje WHERE id = $1 RETURNING id', [id])).length > 0;
   }
 
+  listarComentarios(viajeId: number): Promise<ComentarioViaje[]> {
+    return this.db.consultar<ComentarioViaje>(
+      `SELECT id, texto, creado_en AS "creadoEn" FROM viaje_comentario WHERE viaje_id = $1 ORDER BY creado_en, id`,
+      [viajeId],
+    );
+  }
+
+  async agregarComentario(viajeId: number, texto: string, en: Date): Promise<ComentarioViaje> {
+    const [fila] = await this.db.consultar<ComentarioViaje>(
+      `INSERT INTO viaje_comentario (viaje_id, texto, creado_en) VALUES ($1, $2, $3)
+       RETURNING id, texto, creado_en AS "creadoEn"`,
+      [viajeId, texto, en],
+    );
+    return fila!;
+  }
+
   async hechos(v: NuevoViaje): Promise<HechosViaje> {
     const [fila] = await this.db.consultar<HechosViaje>(
       `SELECT
@@ -239,5 +258,6 @@ function aDetalle(f: FilaViaje): ViajeDetalle {
         ? { id: f.detencion_id, inicioEn: f.detencion_inicio_en.toISOString(), motivo: f.detencion_motivo }
         : null,
     detenciones: { cantidad: f.detenciones_cantidad, minutos: f.detenciones_minutos },
+    comentarios: f.comentarios,
   };
 }

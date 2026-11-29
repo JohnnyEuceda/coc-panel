@@ -5,6 +5,8 @@ import type { Reloj } from '../../../shared/dominio/Reloj';
 import { ESTADOS_VIAJE } from '../dominio/Viaje';
 import type {
   ActualizarViaje,
+  AgregarComentarioViaje,
+  ListarComentariosViaje,
   ConsultarHistorial,
   EliminarViaje,
   FinalizarViaje,
@@ -51,6 +53,8 @@ const esquemaEdicion = esquemaViaje.extend({
 });
 
 export interface CasosDeUsoViajes {
+  listarComentarios: ListarComentariosViaje;
+  agregarComentario: AgregarComentarioViaje;
   listar: ListarViajes;
   historial: ConsultarHistorial;
   obtener: ObtenerViaje;
@@ -102,6 +106,17 @@ export function registrarRutasViajes(app: FastifyInstance, casos: CasosDeUsoViaj
       .parse(request.body ?? {});
     await casos.finalizar.ejecutar(id, observacionFinal);
     return reply.status(204).send();
+  });
+
+  app.get('/viajes/:id/comentarios', async (request) => {
+    const { id } = esquemaParametroId.parse(request.params);
+    return casos.listarComentarios.ejecutar(id);
+  });
+
+  app.post('/viajes/:id/comentarios', async (request, reply) => {
+    const { id } = esquemaParametroId.parse(request.params);
+    const { texto } = z.object({ texto: z.string() }).parse(request.body);
+    return reply.status(201).send(await casos.agregarComentario.ejecutar(id, texto));
   });
 
   app.delete('/viajes/:id', async (request, reply) => {

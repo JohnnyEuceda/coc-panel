@@ -1,29 +1,62 @@
 import { useState } from 'react';
+import { useFiltros } from '../../shared/hooks/useFiltros';
+import { BotonQuitarFiltros, EncabezadoOrden } from '../../shared/ui/Filtros';
 import { useCarga } from '../../shared/hooks/useCarga';
 import { coincide } from '../../shared/lib/texto';
 import { EtiquetaEstado, InsigniaProceso, InterruptorActivo } from '../../shared/ui/Estado';
 import { Modal } from '../../shared/ui/Modal';
 import { BotonIcono } from '../../shared/ui/BotonIcono';
-import { IconoAgregar, IconoBorrar, IconoEditar, IconoUnidades, TAM_ICONO } from '../../shared/ui/iconos';
+import {
+  IconoAgregar,
+  IconoAjustes,
+  IconoBorrar,
+  IconoEditar,
+  IconoOcultar,
+  IconoUnidades,
+  IconoVer,
+  TAM_ICONO,
+} from '../../shared/ui/iconos';
+import { GestorCatalogo } from '../../shared/ui/GestorCatalogo';
+import { apiTiposUnidad } from '../../shared/api/catalogoSimple';
 import { apiEmpresas } from '../empresas/api';
 import type { Proceso } from '../procesos/tipos';
-import { apiUnidades, type DatosUnidad, type Unidad } from './api';
+import { ACCESO_GPS_VACIO, apiUnidades, type AccesoGps, type DatosUnidad, type Unidad } from './api';
 
 /** Unidades: placa, registro interno (opcional), tipo, empresa y proceso. */
 export function VistaUnidades({ procesos }: { procesos: Proceso[] }) {
   const { datos, error, recargar } = useCarga(() => apiUnidades.listar());
-  const tipos = useCarga(() => apiUnidades.tipos()).datos ?? [];
+  const cargaTipos = useCarga(() => apiTiposUnidad.listar());
+  const tipos = cargaTipos.datos ?? [];
+  const [gestionarTipos, setGestionarTipos] = useState(false);
   const empresas = useCarga(() => apiEmpresas.listar()).datos ?? [];
-  const [busqueda, setBusqueda] = useState('');
   const [edicion, setEdicion] = useState<{ id: number | null; d: DatosUnidad } | null>(null);
   const [errorForm, setErrorForm] = useState<string | null>(null);
+  const f = useFiltros({ busqueda: '', procesoId: '', tipoId: '', empresaId: '', estado: 'todos' });
 
-  const lista = (datos ?? []).filter((u) =>
-    coincide(busqueda, u.placa, u.registro, u.empresa.nombre, u.proceso.nombre, u.tipo.nombre),
+  // Los filtros se acumulan: cada uno restringe más la lista.
+  const filtradas = (datos ?? []).filter(
+    (u) =>
+      (!f.filtros.procesoId || u.proceso.id === Number(f.filtros.procesoId)) &&
+      (!f.filtros.tipoId || u.tipo.id === Number(f.filtros.tipoId)) &&
+      (!f.filtros.empresaId || u.empresa.id === Number(f.filtros.empresaId)) &&
+      (f.filtros.estado === 'todos' || u.activo === (f.filtros.estado === 'activos')) &&
+      coincide(f.filtros.busqueda, u.placa, u.registro),
   );
+  const lista = f.ordenar(filtradas, (u) => u.placa);
 
-  const abrir = (u?: Unidad) => {
+  const [verContrasena, setVerContrasena] = useState(false);
+
+  const abrir = async (u?: Unidad) => {
     setErrorForm(null);
+    setVerContrasena(false);
+    let gps = ACCESO_GPS_VACIO;
+    if (u) {
+      try {
+        gps = await apiUnidades.accesoGps(u.id);
+      } catch (e) {
+        setErrorForm(`No se pudo cargar el acceso GPS: ${(e as Error).message}`);
+      }
+    }
     setEdicion({
       id: u?.id ?? null,
       d: {
@@ -33,9 +66,13 @@ export function VistaUnidades({ procesos }: { procesos: Proceso[] }) {
         empresaId: u?.empresa.id ?? 0,
         procesoId: u?.proceso.id ?? 0,
         activo: u?.activo ?? true,
+        gps,
       },
     });
   };
+
+  const cambiarGps = (cambio: Partial<AccesoGps>) =>
+    setEdicion((x) => (x ? { ...x, d: { ...x.d, gps: { ...x.d.gps, ...cambio } } } : x));
 
   const cambiar = (cambio: Partial<DatosUnidad>) => setEdicion((x) => (x ? { ...x, d: { ...x.d, ...cambio } } : x));
   const empresa = empresas.find((e) => e.id === edicion?.d.empresaId);
@@ -70,23 +107,66 @@ export function VistaUnidades({ procesos }: { procesos: Proceso[] }) {
           <IconoAgregar size={TAM_ICONO} /> Nueva unidad
         </button>
       </div>
-      <div className="filtros filtros--compactos">
+      <div className="filtros">
         <label className="campo">
           <span>Buscar</span>
           <input
             type="search"
-            value={busqueda}
-            onChange={(e) => setBusqueda(e.target.value)}
-            placeholder="Placa, registro, empresa, proceso…"
+            value={f.filtros.busqueda}
+            onChange={(e) => f.cambiar({ busqueda: e.target.value })}
+            placeholder="Placa o registro (ej. 1028)"
           />
         </label>
+        <label className="campo">
+          <span>Empresa</span>
+          <select value={f.filtros.empresaId} onChange={(e) => f.cambiar({ empresaId: e.target.value })}>
+            <option value="">Todas</option>
+            {empresas.map((e) => (
+              <option key={e.id} value={e.id}>
+                {e.nombre}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="campo">
+          <span>Proceso</span>
+          <select value={f.filtros.procesoId} onChange={(e) => f.cambiar({ procesoId: e.target.value })}>
+            <option value="">Todos</option>
+            {procesos.map((p) => (
+              <option key={p.id} value={p.id}>
+                {p.nombre}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="campo">
+          <span>Tipo de unidad</span>
+          <select value={f.filtros.tipoId} onChange={(e) => f.cambiar({ tipoId: e.target.value })}>
+            <option value="">Todos</option>
+            {tipos.map((t) => (
+              <option key={t.id} value={t.id}>
+                {t.nombre}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="campo">
+          <span>Estado</span>
+          <select value={f.filtros.estado} onChange={(e) => f.cambiar({ estado: e.target.value })}>
+            <option value="todos">Todos</option>
+            <option value="activos">Activos</option>
+            <option value="inactivos">Inactivos</option>
+          </select>
+        </label>
+        <BotonQuitarFiltros activos={f.activos} onQuitar={f.quitarTodos} />
       </div>
+      <p className="contadores">{datos && `${lista.length} de ${datos.length} unidades`}</p>
       {error && <p className="error">{error}</p>}
       <div className="tabla-contenedor">
         <table className="tabla">
           <thead>
             <tr>
-              <th>Placa</th>
+              <EncabezadoOrden etiqueta="Placa" direccion={f.direccion} onAlternar={f.alternarOrden} />
               <th>Reg. interno</th>
               <th>Tipo</th>
               <th>Empresa</th>
@@ -147,17 +227,20 @@ export function VistaUnidades({ procesos }: { procesos: Proceso[] }) {
               <span>Registro interno (opcional)</span>
               <input maxLength={30} value={edicion.d.registro} onChange={(e) => cambiar({ registro: e.target.value })} />
             </label>
-            <label className="campo">
+            <div className="campo">
               <span>Tipo *</span>
-              <select value={edicion.d.tipoUnidadId || ''} onChange={(e) => cambiar({ tipoUnidadId: Number(e.target.value) })}>
-                <option value="">Selecciona…</option>
-                {tipos.map((t) => (
-                  <option key={t.id} value={t.id}>
-                    {t.nombre}
-                  </option>
-                ))}
-              </select>
-            </label>
+              <div className="con-boton">
+                <select value={edicion.d.tipoUnidadId || ''} onChange={(e) => cambiar({ tipoUnidadId: Number(e.target.value) })}>
+                  <option value="">Selecciona…</option>
+                  {tipos.map((t) => (
+                    <option key={t.id} value={t.id}>
+                      {t.nombre}
+                    </option>
+                  ))}
+                </select>
+                <BotonIcono icono={IconoAjustes} etiqueta="Administrar tipos de unidad" onClick={() => setGestionarTipos(true)} />
+              </div>
+            </div>
             <label className="campo">
               <span>Empresa *</span>
               <select
@@ -197,8 +280,61 @@ export function VistaUnidades({ procesos }: { procesos: Proceso[] }) {
               <InterruptorActivo activo={edicion.d.activo} onCambiar={(activo) => cambiar({ activo })} />
             </div>
           </div>
+
+          <fieldset className="grupo-campos">
+            <legend>Acceso a plataforma GPS (opcional)</legend>
+            <div className="rejilla">
+              <label className="campo">
+                <span>Plataforma</span>
+                <input
+                  maxLength={80}
+                  value={edicion.d.gps.plataforma}
+                  onChange={(e) => cambiarGps({ plataforma: e.target.value })}
+                  placeholder="Wialon, TrackSolid, Detektor…"
+                />
+              </label>
+              <label className="campo">
+                <span>Usuario</span>
+                <input
+                  maxLength={120}
+                  autoComplete="off"
+                  value={edicion.d.gps.usuario}
+                  onChange={(e) => cambiarGps({ usuario: e.target.value })}
+                />
+              </label>
+              <div className="campo">
+                <span>Contraseña</span>
+                <div className="con-boton">
+                  <input
+                    className="entrada-flexible"
+                    type={verContrasena ? 'text' : 'password'}
+                    maxLength={200}
+                    autoComplete="new-password"
+                    value={edicion.d.gps.contrasena}
+                    onChange={(e) => cambiarGps({ contrasena: e.target.value })}
+                  />
+                  <BotonIcono
+                    icono={verContrasena ? IconoOcultar : IconoVer}
+                    etiqueta={verContrasena ? 'Ocultar contraseña' : 'Mostrar contraseña'}
+                    onClick={() => setVerContrasena(!verContrasena)}
+                  />
+                </div>
+              </div>
+            </div>
+            <p className="nota">La contraseña se guarda cifrada y no se muestra en la tabla de unidades.</p>
+          </fieldset>
           {errorForm && <p className="error">{errorForm}</p>}
         </Modal>
+      )}
+
+      {gestionarTipos && (
+        <GestorCatalogo
+          titulo="Tipos de unidad"
+          elementos={tipos}
+          api={apiTiposUnidad}
+          onCambio={cargaTipos.recargar}
+          onCerrar={() => setGestionarTipos(false)}
+        />
       )}
     </section>
   );

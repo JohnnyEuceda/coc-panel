@@ -14,7 +14,7 @@ export class RepositorioEmpresasPg implements RepositorioEmpresas {
 
   listar(): Promise<Empresa[]> {
     return this.db.consultar<Empresa>(`
-      SELECT e.id, e.nombre, e.activo,
+      SELECT e.id, e.nombre, e.comentarios, e.activo,
              COALESCE(array_agg(ep.proceso_id ORDER BY ep.proceso_id) FILTER (WHERE ep.proceso_id IS NOT NULL), '{}') AS "procesoIds"
       FROM empresa e
       LEFT JOIN empresa_proceso ep ON ep.empresa_id = e.id
@@ -25,8 +25,8 @@ export class RepositorioEmpresasPg implements RepositorioEmpresas {
   crear(d: DatosEmpresa): Promise<number> {
     return this.db.transaccion(async (tx) => {
       const [fila] = await tx.consultar<{ id: number }>(
-        'INSERT INTO empresa (nombre, activo) VALUES ($1, $2) RETURNING id',
-        [d.nombre, d.activo],
+        'INSERT INTO empresa (nombre, comentarios, activo) VALUES ($1, $2, $3) RETURNING id',
+        [d.nombre, d.comentarios, d.activo],
       );
       await reemplazarProcesos(tx, fila!.id, d.procesoIds);
       return fila!.id;
@@ -35,11 +35,10 @@ export class RepositorioEmpresasPg implements RepositorioEmpresas {
 
   actualizar(id: number, d: DatosEmpresa): Promise<boolean> {
     return this.db.transaccion(async (tx) => {
-      const filas = await tx.consultar('UPDATE empresa SET nombre = $2, activo = $3 WHERE id = $1 RETURNING id', [
-        id,
-        d.nombre,
-        d.activo,
-      ]);
+      const filas = await tx.consultar(
+        'UPDATE empresa SET nombre = $2, comentarios = $3, activo = $4 WHERE id = $1 RETURNING id',
+        [id, d.nombre, d.comentarios, d.activo],
+      );
       if (filas.length === 0) return false;
       await reemplazarProcesos(tx, id, d.procesoIds);
       return true;

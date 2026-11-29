@@ -3,12 +3,14 @@ import { pedir } from '../../shared/api/http';
 export interface Empresa {
   id: number;
   nombre: string;
+  comentarios: string | null;
   activo: boolean;
   procesoIds: number[];
 }
 
 export interface DatosEmpresa {
   nombre: string;
+  comentarios: string | null;
   activo: boolean;
   procesoIds: number[];
 }

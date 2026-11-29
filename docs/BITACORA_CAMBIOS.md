@@ -5,6 +5,69 @@ Tipos: ✨ nuevo · 🔧 cambio · 🐛 corrección · 🗃️ base de datos · 
 
 ---
 
+## [0.4.0] · 2026-11-29 · Planteles completos, comentarios de viaje, acceso GPS cifrado, filtros y easter egg
+
+**Pedido por:** Johnny Euceda (CMR-06).
+
+### ✨ Nuevo
+- **Planteles:**
+  - Tipo de plantel obligatorio (Granja, CD, Planta, Cliente, Bodega externa, OPL…).
+  - Latitud, longitud, link del mapa y comentarios.
+  - Botón de mapa en la tabla: usa el link guardado o lo arma con las coordenadas.
+  - Sigue siendo obligatorio marcar al menos una casilla de Origen o Destino; ahora el formulario lo avisa antes de guardar.
+- **Tipos editables sin pestañas nuevas:**
+  - El botón ⚙ junto al tipo abre una ventanita para agregar, renombrar o borrar tipos.
+  - Funciona para tipos de plantel y tipos de unidad.
+  - Un tipo en uso no se puede borrar; la ventanita muestra cuántos registros lo usan.
+- **Empresas:** comentarios en texto libre.
+- **Unidades: acceso a plataforma GPS opcional** (plataforma, usuario y contraseña):
+  - solo aparece en el formulario de agregar o editar, no en la tabla;
+  - la contraseña se guarda **cifrada con AES-256-GCM**; en la base queda como `v1:…`;
+  - no viaja en el listado: solo se pide al abrir la edición (`GET /unidades/:id/acceso-gps`);
+  - la clave de cifrado es `CLAVE_CIFRADO` en `.env`, y `iniciar.bat` la genera si falta.
+- **Viaje desplegable** en Monitoreo y en el Historial:
+  - Al tocar un viaje se abre en modo lectura con todos sus datos.
+  - Incluye una **bitácora de comentarios** (N por viaje, quedan como historial, Ctrl+Enter para guardar).
+  - La tabla muestra un indicador con la cantidad de comentarios.
+- **Filtros tipo Excel** en Motoristas, Unidades, Empresas y Planteles:
+  - Se **acumulan** entre sí.
+  - El encabezado del nombre ordena **A→Z** y, al pulsarlo otra vez, **Z→A**.
+  - Botón **Quitar filtros (n)** y contador "x de y".
+  - Por vista:
+    - Motoristas: empresa, proceso, estado y lista negra;
+    - Unidades: empresa, proceso, tipo y estado;
+    - Empresas: proceso y estado;
+    - Planteles: tipo, proceso, rol origen o destino (se combina con el proceso) y estado.
+- **Easter egg:**
+  - Pie de Configuración: "Desarrollado por Johnny Marcel Euceda Gutiérrez - SAI Honduras 2027".
+  - **Triple clic** sobre el pie abre *Camioncito COC*: mini juego original en pixel art con el camión en naranja y gris CMI, conos y barriles, día y noche, y récord guardado.
+
+### 🔧 Cambios
+- **Monitoreo más limpio:** la fila muestra solo proceso, unidad, motorista, ruta, salida, tiempo en ruta y estado. El teléfono, las observaciones y lo demás pasan al detalle desplegable.
+- **Historial:** los filtros de fecha quedan en **Salida desde** y **Llegada hasta**, y las observaciones se ven en el detalle desplegable.
+- **Modales:** Escape cierra solo la ventana de arriba (por ejemplo, el gestor de tipos sobre el formulario).
+- Mensaje al borrar algo en uso: "está en uso (viajes, unidades o planteles)…".
+
+### 🗃️ Base de datos (migración 005)
+- `tipo_ubicacion` y `tipo_unidad`: el código pasa a ser opcional, el nombre es único y se crean los tipos base.
+- Los planteles existentes se clasifican por nombre (Granja…, Planta…, Distribuidora… → CD).
+- `ubicacion`: nuevas columnas `enlace_mapa` (debe empezar con http/https) y `comentarios`. Latitud y longitud van juntas.
+- `empresa.comentarios`.
+- `unidad`: nuevas columnas `gps_plataforma`, `gps_usuario` y `gps_contrasena_cifrada`.
+- Tabla nueva `viaje_comentario` (id, viaje, texto, creado_en), que se borra en cascada con el viaje.
+
+### 🧪 Pruebas
+- API (30 pruebas):
+  - reglas del plantel: casilla obligatoria, coordenadas, link;
+  - acceso GPS normalizado;
+  - cifrador AES: ida y vuelta, IV distinto cada vez, detección de manipulación, clave inválida.
+- Web (9 pruebas): incluye el motor del juego (choque, salto, puntaje).
+
+### ⚠️ Importante
+- **Guarda `CLAVE_CIFRADO`** (en `.env`) en un lugar seguro. Si se pierde, las contraseñas GPS guardadas no se pueden recuperar. Nunca la subas a GitHub.
+
+---
+
 ## [0.3.1] · 2026-11-28 · Identidad CMI: colores originales, menú negro mate y logo
 
 **Pedido por:** Johnny Euceda. Aclaró que con "zen" no se refería a apagar los colores.

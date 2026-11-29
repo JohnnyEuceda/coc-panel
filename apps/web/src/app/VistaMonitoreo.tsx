@@ -185,6 +185,7 @@ export function VistaMonitoreo(p: Props) {
           onReanudar={reanudar}
           onEditar={(v) => setEditando(v.id)}
           onFinalizar={setFinalizando}
+          onComentarioAgregado={() => void p.onCambio()}
         />
       </section>
 

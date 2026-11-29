@@ -2,7 +2,7 @@
 
 > **Lee este archivo antes de hacer cualquier cambio.** Resume qué es el proyecto, cómo está organizado y las reglas para hacerlo crecer, para no tener que leer todo el código cada vez.
 > Historial de cambios: [BITACORA_CAMBIOS.md](BITACORA_CAMBIOS.md).
-> Versión: **0.3.1** · Última actualización: **2026-11-28**
+> Versión: **0.4.0** · Última actualización: **2026-11-29**
 
 ## 1. Qué es
 
@@ -10,12 +10,16 @@ Herramienta web **local** para el Centro de Operaciones y Control (COC) de CMI. 
 
 | Grupo | Sección | Qué hace |
 |-------|---------|----------|
-| Operación | **Monitoreo** | Tarjetas de alerta, pestañas (**Todos** más los grupos del usuario), chips de procesos y tabla única de viajes en ruta con **Detenido** (cronómetro con avisos), editar y **llegó** (con comentario final) |
+| Operación | **Monitoreo** | Tarjetas de alerta, pestañas (**Todos** más los grupos del usuario), chips de procesos y tabla de viajes en ruta con **Detenido** (cronómetro con avisos), editar y **llegó** (con comentario final). **Al tocar un viaje se despliega** en modo lectura con su **bitácora de comentarios** |
 | Operación | **Estadísticas** | Periodo (hoy, semana, mes, año), indicadores, barras de viajes por proceso y tabla de detalle |
-| Operación | **Historial de viajes** | Viajes finalizados con filtros (proceso, motorista, empresa, unidad, con o sin detenciones, fechas), totales de detención, editar y borrar |
+| Operación | **Historial de viajes** | Viajes finalizados con filtros (proceso, motorista, empresa, unidad, detenciones, **salida desde**, **llegada hasta**). Viaje desplegable con comentarios; editar y borrar |
 | Catálogos | **Motoristas** | Nombres, apellidos, DNI, teléfono, empresa y procesos autorizados; Activo / Inactivo; **lista negra** con historial |
-| Catálogos | **Unidades · Empresas · Planteles** | Placa, registro, tipo, empresa y proceso · Nombre y procesos · Rol Origen/Destino por proceso |
-| Sistema | **Configuración** | **Procesos** (nombre, color por paleta, hex o rueda; estado) y **tiempos del cronómetro** (regla global y por proceso) |
+| Catálogos | **Unidades** | Placa, registro, tipo (editable con ⚙), empresa y proceso. **Acceso GPS opcional** (plataforma, usuario y contraseña **cifrada**), visible solo en el formulario |
+| Catálogos | **Empresas** | Nombre, procesos y comentarios |
+| Catálogos | **Planteles** | Nombre, **tipo** (editable con ⚙), latitud, longitud, link del mapa, comentarios y rol Origen/Destino por proceso |
+| Sistema | **Configuración** | **Procesos** (nombre, color por paleta, hex o rueda; estado) y **tiempos del cronómetro** (regla global y por proceso). Pie con el crédito del desarrollador (**triple clic → easter egg** *Camioncito COC*) |
+
+Los catálogos tienen **filtros tipo Excel**: se acumulan, el nombre se ordena A→Z o Z→A con un clic, y hay un botón **Quitar filtros**.
 
 Además:
 - **Modo día / noche**.
@@ -90,7 +94,7 @@ coc-panel/
 ├─ iniciar.bat · detener.bat · ver-logs.bat · borrar-datos.bat
 ├─ docker-compose.yml · .env.example
 ├─ db/
-│  ├─ migrations/  001_esquema_inicial · 002_catalogos_y_reglas · 003_paleta_zen · 004_paleta_original   (orden, una sola vez)
+│  ├─ migrations/  001_esquema_inicial · 002_catalogos_y_reglas · 003_paleta_zen · 004_paleta_original · 005_planteles_comentarios   (orden, una sola vez)
 │  └─ seeds/       001_datos_demo.sql   (FICTICIOS; solo si CARGAR_DATOS_DEMO=true)
 ├─ docs/           PROYECTO.md (este) · BITACORA_CAMBIOS.md
 └─ apps/
@@ -98,12 +102,12 @@ coc-panel/
    │  ├─ main.ts                raíz de composición
    │  ├─ servidor.ts            Fastify + /api + errores
    │  ├─ config/entorno.ts      variables de entorno (Zod)
-   │  ├─ shared/                errores, Reloj, validacion, BaseDeDatos, migraciones, traducirErrorPg, esquemas http
+   │  ├─ shared/                errores, Reloj, validacion, Cifrador/CifradorAes, catalogoSimple (CRUD id+nombre reutilizable), BaseDeDatos, migraciones, traducirErrorPg, esquemas http
    │  └─ modulos/<slice>/       dominio/ · aplicacion/ · infraestructura/ · http/ (opcional) · index.ts
    └─ web/src/
       ├─ app/                   App.tsx (menú, barra superior, datos compartidos, alertas) · navegacion.ts (secciones del menú) · MenuLateral.tsx · Vista*.tsx
       ├─ public/                favicon.svg
-      ├─ shared/                api/http · hooks (useCarga, useTema, useAhora, usePersistente) · lib (texto, formato, avisos) · ui (iconos, BotonIcono, Modal, SelectorColor, paleta, Estado)
+      ├─ shared/                api (http, catalogoSimple) · hooks (useCarga, useFiltros, useTema, useAhora, usePersistente) · lib (texto, formato, avisos) · ui (iconos, BotonIcono, Filtros, GestorCatalogo, Modal, SelectorColor, paleta, Estado)
       └─ features/<feature>/    api.ts · tipos · lógica pura (+ .test.ts) · componentes
 ```
 
@@ -156,12 +160,14 @@ erDiagram
 | `proceso` | nombre único, color hex, `activo`, `orden`, `plantilla_bitacora` (reservada, sin uso en la interfaz) |
 | `grupo` / `grupo_proceso` | Pestañas del usuario (N:M) |
 | `empresa` / `empresa_proceso` | Solo nombre + procesos que atiende |
-| `tipo_unidad` | Catálogo (seed) |
-| `unidad` | placa única, `numero_registro` opcional, tipo, empresa, **un** proceso |
+| `tipo_unidad` / `tipo_ubicacion` | Catálogos simples editables desde los formularios (nombre único, código opcional) |
+| `unidad` | placa única, `numero_registro` opcional, tipo, empresa, **un** proceso, `gps_plataforma`, `gps_usuario` y `gps_contrasena_cifrada` (AES-256-GCM) |
 | `motorista` | nombre1, nombre2?, apellido1, apellido2?, `nombre_completo` (generada), DNI único, teléfono, empresa |
 | `motorista_proceso` | Procesos autorizados (N:M) |
 | `motorista_bloqueo` | Lista negra con historial; un solo bloqueo abierto por motorista |
-| `ubicacion` (plantel) / `ubicacion_proceso` | Rol ORIGEN/DESTINO por proceso |
+| `ubicacion` (plantel) / `ubicacion_proceso` | Tipo, latitud y longitud (las dos o ninguna), `enlace_mapa` (http/https), `comentarios`. Rol ORIGEN/DESTINO por proceso |
+| `empresa` | Nombre único, `comentarios`, activo |
+| `viaje_comentario` | Bitácora de comentarios del viaje (solo se agregan) |
 | `estado_viaje` | EN_RUTA (1), FINALIZADO (2), CANCELADO (3) |
 | `viaje` | proceso, motorista, unidad, origen, destino, salida, llegada, observaciones, `observacion_final`. **No guarda la empresa** (sale de la unidad) |
 | `detencion` | Una abierta por viaje como máximo |
@@ -179,8 +185,10 @@ Cambios al esquema: **siempre en una migración nueva** (`db/migrations/003_…s
 | Grupos | `GET /grupos` · `POST /grupos` · `PUT /grupos/:id` (nombre) · `PUT /grupos/:id/procesos` · `DELETE /grupos/:id` |
 | Empresas | `GET/POST /empresas` · `PUT/DELETE /empresas/:id` |
 | Motoristas | `GET/POST /motoristas` · `PUT/DELETE /motoristas/:id` · `GET/POST /motoristas/:id/lista-negra` · `POST /motoristas/:id/lista-negra/levantar` |
-| Unidades | `GET/POST /unidades` · `PUT/DELETE /unidades/:id` · `GET /tipos-unidad` |
+| Unidades | `GET/POST /unidades` · `PUT/DELETE /unidades/:id` · `GET /unidades/:id/acceso-gps` (descifra; solo para el formulario) |
+| Tipos (catálogo simple) | `GET/POST /tipos-unidad` · `PUT/DELETE /tipos-unidad/:id` · lo mismo en `/tipos-plantel` |
 | Planteles | `GET/POST /planteles` · `PUT/DELETE /planteles/:id` |
+| Comentarios de viaje | `GET/POST /viajes/:id/comentarios` |
 | Catálogo de viaje | `GET /catalogos/viaje?procesoId=&motoristaId=&unidadId=&origenId=&destinoId=` (los ids opcionales fuerzan incluir los valores actuales al editar) |
 | Viajes | `GET /viajes?procesoIds=&estado=` · `GET /viajes/historial?…filtros…&pagina&limite` · `GET /viajes/:id` · `POST /viajes` · `PUT /viajes/:id` · `POST /viajes/:id/finalizar {observacionFinal}` · `DELETE /viajes/:id` |
 | Detenciones | `POST /viajes/:id/detenciones` · `POST /detenciones/:id/finalizar` · `GET/PUT /umbrales-detencion` |
@@ -208,17 +216,22 @@ Con Node 20 o superior: `cd apps/api; npm install; $env:DATABASE_URL="postgres:/
 
 ## 9. Seguridad y datos
 - Los datos de demo son **ficticios**. No poner placas, motoristas ni DNI reales en el repositorio.
-- `.env` no se sube a GitHub.
+- `.env` no se sube a GitHub. Contiene la clave de la base y **`CLAVE_CIFRADO`**.
+- **Contraseñas GPS de unidades:** se guardan cifradas (AES-256-GCM, `shared/infraestructura/CifradorAes.ts`) con `CLAVE_CIFRADO`.
+  - Solo se descifran al pedir el acceso de una unidad concreta.
+  - El listado nunca las devuelve.
+  - Si se pierde la clave, no se pueden recuperar: hay que respaldarla aparte.
 - Antes de usar datos reales fuera de este equipo, hace falta la aprobación de SAI y de TI.
 - Todavía **no hay usuarios ni login** (uso local).
 
 ## 10. Hoja de ruta
 
 ### Próximos (pedidos por Johnny, pendientes de implementar)
-1. **Detenciones por viaje (ventana de detalle):** un viaje puede tener varias detenciones. Desde un viaje **en ruta o finalizado** (Monitoreo e Historial) se abre una ventanita con la **lista de sus detenciones**: inicio, fin, duración y **comentario de cada una**. En el Historial, opción de ver solo las detenciones. *(La base ya lo soporta: tabla `detencion` con `motivo` por registro.)*
+0. **Trabajar con el acceso GPS de las unidades** (plataforma, usuario y contraseña ya se guardan). Johnny lo definirá.
+1. **Detenciones por viaje:** un viaje puede tener varias detenciones. Mostrar la **lista de detenciones** (inicio, fin, duración y comentario de cada una) dentro del **detalle desplegable del viaje**, que ya existe en Monitoreo e Historial. En el Historial, opción de ver solo las detenciones. *(La base ya lo soporta: tabla `detencion` con `motivo` por registro.)*
 2. **Exportar el historial a Excel o PDF**, con dos modos:
    - solo los viajes (con los filtros aplicados);
-   - viajes con toda su lista de detenciones.
+   - viajes con toda su lista de detenciones (y los comentarios del viaje).
 3. Confirmar si los **tipos de unidad** se restringen por proceso, y administrarlos desde la interfaz.
 4. Retomar el "Excel de hoy" por proceso (la plantilla ya está en la base).
 5. Remolque (cabezal + remolque) y viajes con varios destinos.

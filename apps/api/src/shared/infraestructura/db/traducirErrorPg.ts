@@ -15,6 +15,8 @@ const MENSAJES_DUPLICADO: Record<string, string> = {
   unidad_placa_key: 'Ya existe una unidad con esa placa.',
   uq_ubicacion_nombre: 'Ya existe un plantel con ese nombre.',
   uq_umbral_proceso_minutos: 'Ese umbral de minutos ya existe.',
+  uq_tipo_ubicacion_nombre: 'Ya existe un tipo de plantel con ese nombre.',
+  uq_tipo_unidad_nombre: 'Ya existe un tipo de unidad con ese nombre.',
 };
 
 /**
@@ -27,7 +29,9 @@ export function traducirErrorPg(error: unknown): unknown {
     case '23503': // foreign_key_violation
       // Al borrar: el registro todavía es usado por otro (p. ej. un viaje).
       if (e.detail?.includes('still referenced')) {
-        return new Conflicto('No se puede borrar porque tiene registros asociados (p. ej. viajes). Desactívalo en su lugar.');
+        return new Conflicto(
+          'No se puede borrar porque está en uso (por ejemplo, en viajes, unidades o planteles). Desactívalo o reasígnalo primero.',
+        );
       }
       return new DatosInvalidos(`Referencia inexistente (${e.constraint ?? 'llave foránea'}).`);
     case '23505': // unique_violation

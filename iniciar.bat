@@ -21,6 +21,9 @@ if not exist ".env" (
   echo Se creo el archivo .env con una clave de base de datos aleatoria.
 )
 
+rem Genera CLAVE_CIFRADO (32 bytes en hex) si el .env no la tiene o esta vacia.
+powershell -NoProfile -Command "$c = Get-Content '.env' -Raw; if ($c -notmatch '(?m)^CLAVE_CIFRADO=[0-9a-fA-F]{64}\s*$') { $b = New-Object byte[] 32; [Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($b); $k = -join ($b | ForEach-Object { $_.ToString('x2') }); if ($c -match '(?m)^CLAVE_CIFRADO=.*$') { $c = $c -replace '(?m)^CLAVE_CIFRADO=.*$', ('CLAVE_CIFRADO=' + $k) } else { $c = $c.TrimEnd() + [Environment]::NewLine + 'CLAVE_CIFRADO=' + $k + [Environment]::NewLine }; [IO.File]::WriteAllText((Resolve-Path '.env'), $c); Write-Host 'Se genero CLAVE_CIFRADO en .env (guardala en un lugar seguro).' }"
+
 set "WEB_PORT=8080"
 for /f "usebackq tokens=1,* delims==" %%A in (".env") do (
   if /i "%%A"=="WEB_PORT" set "WEB_PORT=%%B"

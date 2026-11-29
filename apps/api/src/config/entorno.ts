@@ -10,6 +10,8 @@ const esquemaEntorno = z.object({
     .enum(['true', 'false'])
     .default('false')
     .transform((v) => v === 'true'),
+  /** Clave de 32 bytes (hex o base64) para cifrar contraseñas de plataformas GPS. */
+  CLAVE_CIFRADO: z.string().min(1, 'Falta CLAVE_CIFRADO en el .env (ejecuta iniciar.bat para generarla)'),
   /** Zona horaria para "hoy", "esta semana", filtros por fecha, etc. */
   ZONA_HORARIA: z.string().default('America/Tegucigalpa'),
   LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace']).default('info'),

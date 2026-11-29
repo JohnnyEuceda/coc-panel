@@ -1,5 +1,6 @@
 import { pedir } from '../../shared/api/http';
 import type {
+  ComentarioViaje,
   DatosViaje,
   FiltroHistorial,
   OpcionesViaje,
@@ -28,8 +29,6 @@ export const apiViajes = {
         empresaId: f.empresaId,
         unidad: f.unidad.trim(),
         salidaDesde: f.salidaDesde,
-        salidaHasta: f.salidaHasta,
-        llegadaDesde: f.llegadaDesde,
         llegadaHasta: f.llegadaHasta,
         detenciones: f.detenciones,
         pagina,
@@ -47,6 +46,11 @@ export const apiViajes = {
     pedir<void>(`/viajes/${id}/finalizar`, { metodo: 'POST', cuerpo: { observacionFinal } }),
 
   eliminar: (id: number) => pedir<void>(`/viajes/${id}`, { metodo: 'DELETE' }),
+
+  comentarios: (id: number) => pedir<ComentarioViaje[]>(`/viajes/${id}/comentarios`),
+
+  agregarComentario: (id: number, texto: string) =>
+    pedir<ComentarioViaje>(`/viajes/${id}/comentarios`, { metodo: 'POST', cuerpo: { texto } }),
 
   /** Opciones válidas para un proceso. Al editar, se incluyen los valores actuales. */
   opciones: (procesoId: number, incluir: Partial<Record<'motoristaId' | 'unidadId' | 'origenId' | 'destinoId', number>> = {}) =>

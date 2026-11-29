@@ -1,14 +1,23 @@
+import type { Cifrador } from '../../../shared/dominio/Cifrador';
 import type { BaseDeDatos } from '../../../shared/infraestructura/db/BaseDeDatos';
 import type {
+  AccesoGps,
   ConsultaEmpresasUnidad,
   DatosUnidad,
   RepositorioUnidades,
-  TipoUnidad,
   Unidad,
 } from '../dominio/Unidad';
 
+/**
+ * Las credenciales GPS se guardan aquí (infraestructura): la contraseña se
+ * cifra al escribir y se descifra solo al pedir el acceso de UNA unidad.
+ * El listado nunca devuelve credenciales.
+ */
 export class RepositorioUnidadesPg implements RepositorioUnidades {
-  constructor(private readonly db: BaseDeDatos) {}
+  constructor(
+    private readonly db: BaseDeDatos,
+    private readonly cifrador: Cifrador,
+  ) {}
 
   listar(): Promise<Unidad[]> {
     return this.db.consultar<Unidad>(`
@@ -23,15 +32,26 @@ export class RepositorioUnidadesPg implements RepositorioUnidades {
       ORDER BY u.placa`);
   }
 
-  listarTipos(): Promise<TipoUnidad[]> {
-    return this.db.consultar<TipoUnidad>('SELECT id, nombre FROM tipo_unidad ORDER BY nombre');
+  async obtenerAccesoGps(id: number): Promise<AccesoGps | null> {
+    const [fila] = await this.db.consultar<{ plataforma: string | null; usuario: string | null; cifrada: string | null }>(
+      `SELECT gps_plataforma AS plataforma, gps_usuario AS usuario, gps_contrasena_cifrada AS cifrada
+       FROM unidad WHERE id = $1`,
+      [id],
+    );
+    if (!fila) return null;
+    return {
+      plataforma: fila.plataforma,
+      usuario: fila.usuario,
+      contrasena: fila.cifrada ? this.cifrador.descifrar(fila.cifrada) : null,
+    };
   }
 
   async crear(d: DatosUnidad): Promise<number> {
     const [fila] = await this.db.consultar<{ id: number }>(
-      `INSERT INTO unidad (placa, numero_registro, tipo_unidad_id, empresa_id, proceso_id, activo)
-       VALUES ($1, $2, $3, $4, $5, $6) RETURNING id`,
-      [d.placa, d.registro, d.tipoUnidadId, d.empresaId, d.procesoId, d.activo],
+      `INSERT INTO unidad (placa, numero_registro, tipo_unidad_id, empresa_id, proceso_id, activo,
+                          gps_plataforma, gps_usuario, gps_contrasena_cifrada)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9) RETURNING id`,
+      [d.placa, d.registro, d.tipoUnidadId, d.empresaId, d.procesoId, d.activo, ...this.gps(d)],
     );
     return fila!.id;
   }
@@ -39,15 +59,20 @@ export class RepositorioUnidadesPg implements RepositorioUnidades {
   async actualizar(id: number, d: DatosUnidad): Promise<boolean> {
     const filas = await this.db.consultar(
       `UPDATE unidad
-          SET placa = $2, numero_registro = $3, tipo_unidad_id = $4, empresa_id = $5, proceso_id = $6, activo = $7
+          SET placa = $2, numero_registro = $3, tipo_unidad_id = $4, empresa_id = $5, proceso_id = $6, activo = $7,
+              gps_plataforma = $8, gps_usuario = $9, gps_contrasena_cifrada = $10
         WHERE id = $1 RETURNING id`,
-      [id, d.placa, d.registro, d.tipoUnidadId, d.empresaId, d.procesoId, d.activo],
+      [id, d.placa, d.registro, d.tipoUnidadId, d.empresaId, d.procesoId, d.activo, ...this.gps(d)],
     );
     return filas.length > 0;
   }
 
   async eliminar(id: number): Promise<boolean> {
     return (await this.db.consultar('DELETE FROM unidad WHERE id = $1 RETURNING id', [id])).length > 0;
+  }
+
+  private gps(d: DatosUnidad): [string | null, string | null, string | null] {
+    return [d.gps.plataforma, d.gps.usuario, d.gps.contrasena ? this.cifrador.cifrar(d.gps.contrasena) : null];
   }
 }
 

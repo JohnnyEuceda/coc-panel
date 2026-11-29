@@ -38,6 +38,18 @@ export {
   Activity as IconoActividad,
   CirclePause as IconoDetenido,
   CalendarDays as IconoCalendario,
+  Map as IconoMapa,
+  MessageSquare as IconoComentario,
+  Settings2 as IconoAjustes,
+  ChevronDown as IconoExpandir,
+  ChevronUp as IconoContraer,
+  ExternalLink as IconoEnlace,
+  Send as IconoEnviar,
+  ArrowDownAZ as IconoOrdenAZ,
+  ArrowDownZA as IconoOrdenZA,
+  FilterX as IconoQuitarFiltros,
+  Eye as IconoVer,
+  EyeOff as IconoOcultar,
 } from 'lucide-react';
 
 /** Tamaños estándar. */
