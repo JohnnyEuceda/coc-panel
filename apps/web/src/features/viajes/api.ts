@@ -31,6 +31,7 @@ export const apiViajes = {
         salidaDesde: f.salidaDesde,
         llegadaHasta: f.llegadaHasta,
         detenciones: f.detenciones,
+        operadorId: f.operadorId,
         pagina,
         limite,
       })}`,

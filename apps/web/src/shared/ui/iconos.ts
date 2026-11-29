@@ -53,6 +53,16 @@ export {
   FilterX as IconoQuitarFiltros,
   Eye as IconoVer,
   EyeOff as IconoOcultar,
+  UserCog as IconoUsuarios,
+  KeyRound as IconoRoles,
+  Network as IconoCentros,
+  LogOut as IconoSalir,
+  Lock as IconoCandado,
+  CircleUser as IconoPerfil,
+  Copy as IconoCopiar,
+  UserCheck as IconoMonitoreadoPor,
+  Trophy as IconoTop,
+  Clock as IconoReloj,
 } from 'lucide-react';
 
 /** Tamaños estándar. */

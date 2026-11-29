@@ -1,4 +1,5 @@
 import { Pool, types, type PoolClient } from 'pg';
+import { contextoActual, type ContextoBD } from './contexto';
 import { traducirErrorPg } from './traducirErrorPg';
 
 // BIGINT (int8) llega como string por defecto; los ids caben en number.
@@ -30,28 +31,45 @@ function consultorDe(cliente: Pool | PoolClient): Consultor {
   };
 }
 
+/** Fija el contexto (centro, usuario, sistema) solo para la transacción en curso. */
+async function fijarContexto(cliente: PoolClient, ctx: ContextoBD): Promise<void> {
+  await cliente.query(
+    `SELECT set_config('app.centro_id', $1, true),
+            set_config('app.usuario_id', $2, true),
+            set_config('app.sistema', $3, true)`,
+    [ctx.centroId?.toString() ?? '', ctx.usuarioId?.toString() ?? '', ctx.sistema ? 'on' : 'off'],
+  );
+}
+
 export function crearBaseDeDatos(urlConexion: string): BaseDeDatos {
-  const pool = new Pool({ connectionString: urlConexion, max: 10 });
-  const base = consultorDe(pool);
+  const pool = new Pool({ connectionString: urlConexion, max: 15 });
+  const sinContexto = consultorDe(pool);
+
+  const transaccion = async <T>(trabajo: (tx: Consultor) => Promise<T>): Promise<T> => {
+    const cliente = await pool.connect();
+    try {
+      await cliente.query('BEGIN');
+      const ctx = contextoActual();
+      if (ctx) await fijarContexto(cliente, ctx);
+      const resultado = await trabajo(consultorDe(cliente));
+      await cliente.query('COMMIT');
+      return resultado;
+    } catch (error) {
+      await cliente.query('ROLLBACK').catch(() => undefined);
+      throw error;
+    } finally {
+      cliente.release();
+    }
+  };
 
   return {
-    consultar: base.consultar,
-
-    async transaccion<T>(trabajo: (tx: Consultor) => Promise<T>): Promise<T> {
-      const cliente = await pool.connect();
-      try {
-        await cliente.query('BEGIN');
-        const resultado = await trabajo(consultorDe(cliente));
-        await cliente.query('COMMIT');
-        return resultado;
-      } catch (error) {
-        await cliente.query('ROLLBACK');
-        throw error;
-      } finally {
-        cliente.release();
-      }
+    // Con contexto: cada consulta va en su transacción con el contexto fijado
+    // (set_config(..., true) solo vive dentro de la transacción: no se filtra a otras peticiones).
+    consultar<T>(sql: string, parametros: readonly unknown[] = []): Promise<T[]> {
+      if (!contextoActual()) return sinContexto.consultar<T>(sql, parametros);
+      return transaccion((tx) => tx.consultar<T>(sql, parametros));
     },
-
+    transaccion,
     cerrar: () => pool.end(),
   };
 }

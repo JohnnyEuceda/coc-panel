@@ -6,6 +6,7 @@ import { BotonQuitarFiltros, EncabezadoOrden } from '../../shared/ui/Filtros';
 import { apiTiposPlantel } from '../../shared/api/catalogoSimple';
 import { useCarga } from '../../shared/hooks/useCarga';
 import { coincide } from '../../shared/lib/texto';
+import { useSesion } from '../acceso/sesion';
 import { BotonIcono } from '../../shared/ui/BotonIcono';
 import { EtiquetaEstado, InterruptorActivo } from '../../shared/ui/Estado';
 import { GestorCatalogo } from '../../shared/ui/GestorCatalogo';
@@ -48,6 +49,7 @@ const aNumero = (texto: string): number | null => {
  * por cada proceso, si es Origen y/o Destino.
  */
 export function VistaPlanteles({ procesos }: { procesos: Proceso[] }) {
+  const { puede } = useSesion();
   const { datos, error, recargar } = useCarga(() => apiPlanteles.listar());
   const tipos = useCarga(() => apiTiposPlantel.listar());
   const [edicion, setEdicion] = useState<{ id: number | null; f: Formulario } | null>(null);
@@ -286,7 +288,7 @@ export function VistaPlanteles({ procesos }: { procesos: Proceso[] }) {
                       </a>
                     )}
                     <BotonIcono icono={IconoEditar} etiqueta="Editar" onClick={() => abrir(p)} />
-                    <BotonIcono icono={IconoBorrar} etiqueta="Borrar" peligro onClick={() => eliminar(p)} />
+                    {puede('catalogos.borrar') && <BotonIcono icono={IconoBorrar} etiqueta="Borrar" peligro onClick={() => eliminar(p)} />}
                   </td>
                 </tr>
               );

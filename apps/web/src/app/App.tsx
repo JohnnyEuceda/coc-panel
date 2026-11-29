@@ -19,8 +19,13 @@ import { VistaUnidades } from '../features/unidades/VistaUnidades';
 import { FormularioViaje } from '../features/viajes/FormularioViaje';
 import { useViajes } from '../features/viajes/useViajes';
 import { VistaHistorial } from '../features/viajes/VistaHistorial';
+import { MenuUsuario } from '../features/acceso/MenuUsuario';
+import { useSesion } from '../features/acceso/sesion';
+import { VistaCentros } from '../features/centros/VistaCentros';
+import { VistaRoles } from '../features/usuarios/VistaRoles';
+import { VistaUsuarios } from '../features/usuarios/VistaUsuarios';
 import { MenuLateral } from './MenuLateral';
-import { ITEMS_MENU, MENU, type Vista } from './navegacion';
+import { ITEMS_MENU, MENU, menuPara, type Vista } from './navegacion';
 import { VistaConfiguracion } from './VistaConfiguracion';
 import { VistaMonitoreo } from './VistaMonitoreo';
 
@@ -32,7 +37,15 @@ import { VistaMonitoreo } from './VistaMonitoreo';
  */
 export function App() {
   const [tema, alternarTema] = useTema();
-  const [vista, setVista] = useState<Vista>('monitoreo');
+  const { usuario, puede } = useSesion();
+  const vistasPermitidas = useMemo(
+    () => menuPara(usuario.esGlobal, puede).flatMap((g) => g.items.map((i) => i.id)),
+    [usuario, puede],
+  );
+  const [vistaElegida, setVista] = useState<Vista>('monitoreo');
+  // Si el rol no permite la vista elegida, se muestra la primera permitida.
+  const vista: Vista = vistasPermitidas.includes(vistaElegida) ? vistaElegida : (vistasPermitidas[0] ?? 'configuracion');
+  const veMonitoreo = puede('monitoreo.ver');
   const [menuColapsado, setMenuColapsado] = usePersistente('coc.menu.colapsado', false);
   const [pestana, setPestana] = useState<PestanaActiva>('todos');
   const [procesos, setProcesos] = useState<Proceso[]>([]);
@@ -54,11 +67,14 @@ export function App() {
 
   useEffect(() => {
     void cargarProcesos();
-    apiGrupos.listar().then(setGrupos, () => undefined);
+    if (veMonitoreo) apiGrupos.listar().then(setGrupos, () => undefined);
     apiDetenciones.listarUmbrales().then(setUmbrales, () => undefined);
-  }, [cargarProcesos]);
+  }, [cargarProcesos, veMonitoreo]);
 
-  const idsActivos = useMemo(() => procesos.filter((p) => p.activo).map((p) => p.id), [procesos]);
+  const idsActivos = useMemo(
+    () => (veMonitoreo ? procesos.filter((p) => p.activo).map((p) => p.id) : []),
+    [procesos, veMonitoreo],
+  );
   const { viajes, desfaseMs, cargando, error, recargar } = useViajes(idsActivos);
   const ahora = useAhora(desfaseMs);
   const { alertas, descartar, descartarDeViaje } = useAlertasDetencion(viajes, umbrales, ahora);
@@ -108,12 +124,15 @@ export function App() {
             >
               {tema === 'claro' ? <IconoLuna size={TAM_ICONO} /> : <IconoSol size={TAM_ICONO} />}
             </button>
-            <button className="boton" onClick={() => setNuevoViaje(true)} disabled={procesos.length === 0}>
-              <IconoAgregar size={TAM_ICONO} /> Nuevo viaje
-            </button>
+            {puede('viajes.crear') && (
+              <button className="boton" onClick={() => setNuevoViaje(true)} disabled={procesos.length === 0}>
+                <IconoAgregar size={TAM_ICONO} /> Nuevo viaje
+              </button>
+            )}
             {/* Logo CMI: gris en modo día, blanco en modo noche; el naranja no cambia. */}
             <img className="logo-cmi logo-cmi--dia" src="/cmi-logo.png" alt="CMI · Corporación Multi Inversiones" />
             <img className="logo-cmi logo-cmi--noche" src="/cmi-logo-blanco.png" alt="CMI · Corporación Multi Inversiones" />
+            <MenuUsuario />
           </div>
         </header>
 
@@ -151,6 +170,9 @@ export function App() {
           {vista === 'unidades' && <VistaUnidades procesos={procesos} />}
           {vista === 'empresas' && <VistaEmpresas procesos={procesos} />}
           {vista === 'planteles' && <VistaPlanteles procesos={procesos} />}
+          {vista === 'usuarios' && <VistaUsuarios />}
+          {vista === 'roles' && <VistaRoles />}
+          {vista === 'centros' && <VistaCentros />}
           {vista === 'configuracion' && (
             <VistaConfiguracion
               procesos={procesos}

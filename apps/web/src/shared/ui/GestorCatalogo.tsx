@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import type { ApiCatalogoSimple, ElementoCatalogo } from '../api/catalogoSimple';
+import { useSesion } from '../../features/acceso/sesion';
 import { BotonIcono } from './BotonIcono';
 import { IconoAgregar, IconoAjustes, IconoBorrar, IconoEditar, TAM_ICONO } from './iconos';
 import { Modal } from './Modal';
@@ -18,6 +19,7 @@ interface Props {
  * unidad…) sin salir del formulario: agregar, renombrar y borrar si no está en uso.
  */
 export function GestorCatalogo({ titulo, elementos, api, onCambio, onCerrar }: Props) {
+  const { puede } = useSesion();
   const [nuevo, setNuevo] = useState('');
   const [editando, setEditando] = useState<{ id: number; nombre: string } | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -94,7 +96,7 @@ export function GestorCatalogo({ titulo, elementos, api, onCambio, onCerrar }: P
                 ) : (
                   <BotonIcono icono={IconoEditar} etiqueta="Renombrar" onClick={() => setEditando({ id: el.id, nombre: el.nombre })} />
                 )}
-                <BotonIcono
+                {puede('catalogos.borrar') && <BotonIcono
                   icono={IconoBorrar}
                   etiqueta={el.enUso > 0 ? 'En uso: no se puede borrar' : 'Borrar'}
                   peligro
@@ -102,7 +104,7 @@ export function GestorCatalogo({ titulo, elementos, api, onCambio, onCerrar }: P
                   onClick={() => {
                     if (window.confirm(`¿Borrar "${el.nombre}"?`)) void ejecutar(() => api.eliminar(el.id));
                   }}
-                />
+                />}
               </td>
             </tr>
           ))}

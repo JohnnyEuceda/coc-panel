@@ -85,6 +85,8 @@ export interface FiltroHistorial {
   /** Viajes que llegaron hasta esta fecha (inclusive). */
   llegadaHasta: string;
   detenciones: 'todas' | 'con' | 'sin';
+  /** Usuario que tuvo el viaje en su pantalla de Monitoreo. */
+  operadorId: string;
 }
 
 export interface PaginaHistorial {

@@ -30,6 +30,10 @@ services:
       PORT: 3000
       CARGAR_DATOS_DEMO: ${CARGAR_DATOS_DEMO:-true}
       CLAVE_CIFRADO: ${CLAVE_CIFRADO:?Define CLAVE_CIFRADO en .env (iniciar.bat la genera)}
+      DB_APP_PASSWORD: ${DB_APP_PASSWORD:?Define DB_APP_PASSWORD en .env (iniciar.bat la genera)}
+      ADMIN_CORREO: ${ADMIN_CORREO:-}
+      ADMIN_CONTRASENA: ${ADMIN_CONTRASENA:-}
+      COOKIE_SEGURA: ${COOKIE_SEGURA:-false}
       LOG_LEVEL: ${LOG_LEVEL:-info}
       TZ: America/Tegucigalpa
     depends_on:

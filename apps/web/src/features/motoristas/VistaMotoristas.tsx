@@ -7,6 +7,7 @@ import { useCarga } from '../../shared/hooks/useCarga';
 import { formatearFechaHora } from '../../shared/lib/formato';
 import { coincide } from '../../shared/lib/texto';
 import { EtiquetaEstado, InsigniaProceso } from '../../shared/ui/Estado';
+import { useSesion } from '../acceso/sesion';
 import { BotonIcono } from '../../shared/ui/BotonIcono';
 import {
   IconoAgregar,
@@ -14,6 +15,7 @@ import {
   IconoEditar,
   IconoListaNegra,
   IconoQuitarBloqueo,
+  IconoComentario,
   TAM_ICONO,
 } from '../../shared/ui/iconos';
 import { apiEmpresas } from '../empresas/api';
@@ -25,6 +27,7 @@ type FiltroEstado = 'todos' | 'activos' | 'inactivos' | 'lista-negra';
 
 /** Pestaña Motoristas: alta, edición, estado y lista negra. */
 export function VistaMotoristas({ procesos }: { procesos: Proceso[] }) {
+  const { puede } = useSesion();
   const { datos, error, recargar } = useCarga(() => apiMotoristas.listar());
   const empresas = useCarga(() => apiEmpresas.listar()).datos ?? [];
   const [editando, setEditando] = useState<Motorista | 'nuevo' | null>(null);
@@ -40,7 +43,7 @@ export function VistaMotoristas({ procesos }: { procesos: Proceso[] }) {
     if (estado === 'lista-negra' && !m.bloqueo) return false;
     if (f.filtros.empresaId && m.empresa.id !== Number(f.filtros.empresaId)) return false;
     if (f.filtros.procesoId && !m.procesoIds.includes(Number(f.filtros.procesoId))) return false;
-    return coincide(f.filtros.busqueda, m.nombreCompleto, m.dni, m.telefono, m.empresa.nombre);
+    return coincide(f.filtros.busqueda, m.nombreCompleto, m.dni, m.telefono, m.empresa.nombre, m.comentarios ?? '');
   });
   const lista = f.ordenar(filtrados, (m) => m.nombreCompleto);
   const enListaNegra = (datos ?? []).filter((m) => m.bloqueo).length;
@@ -87,6 +90,7 @@ export function VistaMotoristas({ procesos }: { procesos: Proceso[] }) {
                   { titulo: 'Nombre', valor: (m) => m.nombreCompleto, ancho: 32 },
                   { titulo: 'DNI', valor: (m) => m.dni, ancho: 18 },
                   { titulo: 'Teléfono', valor: (m) => m.telefono, ancho: 14 },
+                  { titulo: 'Comentarios', valor: (m) => m.comentarios ?? '', ancho: 40 },
                   { titulo: 'Empresa', valor: (m) => m.empresa.nombre, ancho: 26 },
                   {
                     titulo: 'Procesos',
@@ -170,6 +174,11 @@ export function VistaMotoristas({ procesos }: { procesos: Proceso[] }) {
               <tr key={m.id} className={m.bloqueo ? 'fila--lista-negra' : ''}>
                 <td>
                   <strong>{m.nombreCompleto}</strong>
+                  {m.comentarios && (
+                    <small className="sub" title={m.comentarios}>
+                      <IconoComentario size={12} /> {m.comentarios.length > 60 ? `…` : m.comentarios}
+                    </small>
+                  )}
                 </td>
                 <td className="mono">{m.dni}</td>
                 <td className="nowrap">{m.telefono}</td>
@@ -195,20 +204,20 @@ export function VistaMotoristas({ procesos }: { procesos: Proceso[] }) {
                 <td className="acciones">
                   <BotonIcono icono={IconoEditar} etiqueta="Editar" onClick={() => setEditando(m)} />
                   {m.bloqueo ? (
-                    <BotonIcono
+                    puede('motoristas.quitar_lista_negra') && <BotonIcono
                       icono={IconoQuitarBloqueo}
                       etiqueta="Quitar de lista negra"
                       onClick={() => quitarDeListaNegra(m)}
                     />
                   ) : (
-                    <BotonIcono
+                    puede('motoristas.lista_negra') && <BotonIcono
                       icono={IconoListaNegra}
                       etiqueta="Poner en lista negra"
                       peligro
                       onClick={() => ponerEnListaNegra(m)}
                     />
                   )}
-                  <BotonIcono icono={IconoBorrar} etiqueta="Borrar" peligro onClick={() => eliminar(m)} />
+                  {puede('catalogos.borrar') && <BotonIcono icono={IconoBorrar} etiqueta="Borrar" peligro onClick={() => eliminar(m)} />}
                 </td>
               </tr>
             ))}

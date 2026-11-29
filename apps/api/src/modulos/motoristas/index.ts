@@ -24,6 +24,7 @@ const esquemaMotorista = z.object({
   empresaId: idPositivo,
   procesoIds: listaIds,
   activo: z.boolean().default(true),
+  comentarios: z.string().max(2000).nullable().default(null),
 });
 
 /** Vertical slice "motoristas": registro, procesos autorizados y lista negra. */

@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { esquemaParametroId, fechaOpcional, idPositivo, idsEnTexto } from '../../../shared/http/esquemas';
 import type { Reloj } from '../../../shared/dominio/Reloj';
 import { ESTADOS_VIAJE } from '../dominio/Viaje';
+import { tienePermiso } from '../../acceso/dominio/Permisos';
 import type {
   ActualizarViaje,
   AgregarComentarioViaje,
@@ -32,6 +33,7 @@ const esquemaHistorial = z.object({
   llegadaDesde: fechaOpcional,
   llegadaHasta: fechaOpcional,
   detenciones: z.enum(['todas', 'con', 'sin']).default('todas'),
+  operadorId: idOpcional,
   pagina: z.coerce.number().int().min(1).default(1),
   limite: z.coerce.number().int().min(1).max(200).default(50),
 });
@@ -95,7 +97,15 @@ export function registrarRutasViajes(app: FastifyInstance, casos: CasosDeUsoViaj
   app.put('/viajes/:id', async (request, reply) => {
     const { id } = esquemaParametroId.parse(request.params);
     const datos = esquemaEdicion.parse(request.body);
-    await casos.actualizar.ejecutar(id, { ...datos, observaciones: datos.observaciones ?? null });
+    const u = request.usuario;
+    await casos.actualizar.ejecutar(
+      id,
+      { ...datos, observaciones: datos.observaciones ?? null },
+      {
+        enRuta: !!u && tienePermiso(u, 'viajes.editar_en_ruta'),
+        finalizados: !!u && tienePermiso(u, 'viajes.editar_finalizados'),
+      },
+    );
     return reply.status(204).send();
   });
 

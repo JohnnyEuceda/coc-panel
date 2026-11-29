@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import type { FormatoExportacion } from '../lib/exportar';
+import { useSesion } from '../../features/acceso/sesion';
 import { IconoExcel, IconoPdf, TAM_ICONO } from './iconos';
 
 interface Props {
@@ -11,6 +12,9 @@ interface Props {
 /** Botones "Excel" y "PDF" para exportar la vista actual (con sus filtros). */
 export function BotonExportar({ onExportar, deshabilitado }: Props) {
   const [ocupado, setOcupado] = useState<FormatoExportacion | null>(null);
+  // Exportar es un permiso del rol; sin él, los botones no aparecen.
+  const { puede } = useSesion();
+  if (!puede('exportar')) return null;
 
   const ejecutar = async (formato: FormatoExportacion) => {
     setOcupado(formato);

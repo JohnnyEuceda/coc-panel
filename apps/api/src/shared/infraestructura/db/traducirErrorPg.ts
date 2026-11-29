@@ -8,15 +8,18 @@ interface ErrorPg {
 
 /** Mensajes claros para las restricciones de unicidad conocidas. */
 const MENSAJES_DUPLICADO: Record<string, string> = {
-  uq_grupo_nombre: 'Ya existe un grupo con ese nombre.',
+  uq_grupo_nombre: 'Ya tienes un grupo con ese nombre.',
   uq_proceso_nombre: 'Ya existe un proceso con ese nombre.',
   uq_empresa_nombre: 'Ya existe una empresa con ese nombre.',
   uq_motorista_dni: 'Ya existe un motorista con ese DNI.',
-  unidad_placa_key: 'Ya existe una unidad con esa placa.',
+  uq_unidad_placa: 'Ya existe una unidad con esa placa.',
   uq_ubicacion_nombre: 'Ya existe un plantel con ese nombre.',
   uq_umbral_proceso_minutos: 'Ese umbral de minutos ya existe.',
   uq_tipo_ubicacion_nombre: 'Ya existe un tipo de plantel con ese nombre.',
   uq_tipo_unidad_nombre: 'Ya existe un tipo de unidad con ese nombre.',
+  uq_usuario_correo: 'Ya existe un usuario con ese correo.',
+  rol_nombre_key: 'Ya existe un rol con ese nombre.',
+  centro_operacion_nombre_key: 'Ya existe un centro con ese nombre.',
 };
 
 /**
@@ -38,6 +41,8 @@ export function traducirErrorPg(error: unknown): unknown {
       return new Conflicto(MENSAJES_DUPLICADO[e.constraint ?? ''] ?? `Registro duplicado (${e.constraint ?? 'único'}).`);
     case '23514': // check_violation
       return new DatosInvalidos(`Regla de datos no cumplida (${e.constraint ?? 'check'}).`);
+    case '42501': // insufficient_privilege: la fila no cumple la política RLS (otro centro)
+      return new DatosInvalidos('Algún dato no pertenece a tu centro de operaciones.');
     case '22P02': // invalid_text_representation
     case '22007': // invalid_datetime_format
       return new DatosInvalidos('Formato de dato inválido.');

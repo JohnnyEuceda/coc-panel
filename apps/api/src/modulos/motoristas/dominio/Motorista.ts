@@ -20,6 +20,8 @@ export interface Motorista {
   readonly empresa: { id: number; nombre: string };
   readonly procesoIds: number[];
   readonly activo: boolean;
+  /** Notas libres del equipo sobre el motorista. */
+  readonly comentarios: string | null;
   /** null = no está en lista negra. */
   readonly bloqueo: BloqueoActivo | null;
 }
@@ -34,6 +36,7 @@ export interface DatosMotorista {
   readonly empresaId: number;
   readonly procesoIds: readonly number[];
   readonly activo: boolean;
+  readonly comentarios: string | null;
 }
 
 /** Registro histórico de la lista negra. */
@@ -71,6 +74,7 @@ export function normalizarMotorista(d: DatosMotorista): DatosMotorista {
     empresaId: d.empresaId,
     procesoIds,
     activo: d.activo,
+    comentarios: textoOpcional(d.comentarios, 'Los comentarios', 2000),
   };
 }
 

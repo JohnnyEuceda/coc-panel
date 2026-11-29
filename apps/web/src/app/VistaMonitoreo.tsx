@@ -1,6 +1,14 @@
 import { useEffect, useMemo, useState } from 'react';
 import { usePersistente } from '../shared/hooks/usePersistente';
-import { IconoInfo, IconoSeleccionar, TAM_ICONO } from '../shared/ui/iconos';
+import {
+  IconoContraer,
+  IconoExpandir,
+  IconoInfo,
+  IconoMonitoreadoPor,
+  IconoSeleccionar,
+  TAM_ICONO,
+} from '../shared/ui/iconos';
+import { useLatidoMonitoreo } from '../features/monitoreo/api';
 import { apiDetenciones } from '../features/detenciones/api';
 import { PanelAlertas } from '../features/detenciones/PanelAlertas';
 import type { UmbralConfigurado } from '../features/detenciones/tipos';
@@ -37,6 +45,7 @@ const MS_RESALTADO = 4000;
 export function VistaMonitoreo(p: Props) {
   const { procesos, grupos, pestana, viajes, umbrales, ahora, setPestana } = p;
   const [ocultosEnTodos, setOcultosEnTodos] = usePersistente<number[]>('coc.todos.ocultos', []);
+  const [plegado, setPlegado] = usePersistente('coc.monitoreo.procesosPlegados', false);
   const [resaltar, setResaltar] = useState(false);
   const [ocupado, setOcupado] = useState<number | null>(null);
   const [editando, setEditando] = useState<number | null>(null);
@@ -53,6 +62,10 @@ export function VistaMonitoreo(p: Props) {
   const seleccionados = grupo
     ? grupo.procesoIds.filter((id) => activos.some((x) => x.id === id))
     : activos.filter((x) => !ocultosEnTodos.includes(x.id)).map((x) => x.id);
+
+  // Responsabilidad: la API registra que este usuario tiene estos procesos en pantalla.
+  useLatidoMonitoreo(seleccionados);
+  const nombresSeleccionados = activos.filter((x) => seleccionados.includes(x.id)).map((x) => x.nombre);
 
   const visibles = viajes.filter((v) => seleccionados.includes(v.proceso.id));
   const detenidos = visibles.filter((v) => v.detencionActiva).length;
@@ -167,7 +180,28 @@ export function VistaMonitoreo(p: Props) {
 
       <PanelAlertas alertas={p.alertas} onDescartar={p.onDescartarAlerta} />
 
-      <section className="tarjeta selector">
+      <section className={`tarjeta selector ${plegado ? 'selector--plegado' : ''}`}>
+        <button
+          className="selector__cabecera"
+          onClick={() => setPlegado(!plegado)}
+          aria-expanded={!plegado}
+          title={plegado ? 'Mostrar pestañas y procesos' : 'Ocultar pestañas y procesos'}
+        >
+          <span className="selector__monitoreando">
+            <IconoMonitoreadoPor size={TAM_ICONO} />
+            Monitoreando: <strong>{grupo?.nombre ?? 'Todos'}</strong>
+            <span className="selector__procesos">
+              {seleccionados.length === 0
+                ? 'sin procesos'
+                : nombresSeleccionados.length <= 4
+                  ? nombresSeleccionados.join(' · ')
+                  : `${seleccionados.length} procesos`}
+            </span>
+          </span>
+          {plegado ? <IconoExpandir size={TAM_ICONO} /> : <IconoContraer size={TAM_ICONO} />}
+        </button>
+        {!plegado && (
+          <>
         <PestanasGrupos
           grupos={grupos}
           activa={pestana}
@@ -193,6 +227,8 @@ export function VistaMonitoreo(p: Props) {
           resaltar={resaltar}
           conteos={conteos}
         />
+          </>
+        )}
       </section>
 
       <section className="tarjeta">

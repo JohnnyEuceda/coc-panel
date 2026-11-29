@@ -7,6 +7,7 @@ import { BotonQuitarFiltros, EncabezadoOrden } from '../../shared/ui/Filtros';
 import { useCarga } from '../../shared/hooks/useCarga';
 import { EtiquetaEstado, InsigniaProceso, InterruptorActivo } from '../../shared/ui/Estado';
 import { Modal } from '../../shared/ui/Modal';
+import { useSesion } from '../acceso/sesion';
 import { BotonIcono } from '../../shared/ui/BotonIcono';
 import { IconoAgregar, IconoBorrar, IconoComentario, IconoEditar, IconoEmpresas, TAM_ICONO } from '../../shared/ui/iconos';
 import type { Proceso } from '../procesos/tipos';
@@ -14,6 +15,7 @@ import { apiEmpresas, type DatosEmpresa, type Empresa } from './api';
 
 /** Empresas de transporte y los procesos a los que dan transporte. */
 export function VistaEmpresas({ procesos }: { procesos: Proceso[] }) {
+  const { puede } = useSesion();
   const { datos, error, recargar } = useCarga(() => apiEmpresas.listar());
   const [edicion, setEdicion] = useState<{ id: number | null; d: DatosEmpresa } | null>(null);
   const [errorForm, setErrorForm] = useState<string | null>(null);
@@ -177,7 +179,7 @@ export function VistaEmpresas({ procesos }: { procesos: Proceso[] }) {
                 </td>
                 <td className="acciones">
                   <BotonIcono icono={IconoEditar} etiqueta="Editar" onClick={() => abrir(e)} />
-                  <BotonIcono icono={IconoBorrar} etiqueta="Borrar" peligro onClick={() => eliminar(e)} />
+                  {puede('catalogos.borrar') && <BotonIcono icono={IconoBorrar} etiqueta="Borrar" peligro onClick={() => eliminar(e)} />}
                 </td>
               </tr>
             ))}

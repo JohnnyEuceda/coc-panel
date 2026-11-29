@@ -19,6 +19,8 @@ import {
   TAM_ICONO,
 } from '../../shared/ui/iconos';
 import { apiEmpresas } from '../empresas/api';
+import { useSesion } from '../acceso/sesion';
+import { apiUsuarios } from '../usuarios/api';
 import { apiMotoristas } from '../motoristas/api';
 import type { Proceso } from '../procesos/tipos';
 import { apiViajes } from './api';
@@ -39,6 +41,7 @@ const FILTRO_VACIO: FiltroHistorial = {
   salidaDesde: '',
   llegadaHasta: '',
   detenciones: 'todas',
+  operadorId: '',
 };
 
 interface Props {
@@ -73,6 +76,8 @@ export function VistaHistorial({ procesos, onCambio }: Props) {
   );
   const motoristas = useCarga(() => apiMotoristas.listar()).datos ?? [];
   const empresas = useCarga(() => apiEmpresas.listar()).datos ?? [];
+  const operadores = useCarga(() => apiUsuarios.operadores()).datos ?? [];
+  const { usuario, puede } = useSesion();
 
   const cambiar = (cambio: Partial<FiltroHistorial>) => setFiltro((f) => ({ ...f, ...cambio }));
   const totalPaginas = datos ? Math.max(1, Math.ceil(datos.total / LIMITE)) : 1;
@@ -182,6 +187,21 @@ export function VistaHistorial({ procesos, onCambio }: Props) {
           <input type="search" value={filtro.unidad} onChange={(e) => cambiar({ unidad: e.target.value })} placeholder="ej. 1028" />
         </label>
         <label className="campo">
+          <span>Monitoreado por</span>
+          <select value={filtro.operadorId} onChange={(e) => cambiar({ operadorId: e.target.value })}>
+            <option value="">Cualquiera</option>
+            <option value={usuario.id}>Yo ({usuario.nombreCompleto})</option>
+            {operadores
+              .filter((o) => o.id !== usuario.id)
+              .map((o) => (
+                <option key={o.id} value={o.id}>
+                  {o.nombreCompleto}
+                  {o.activo ? '' : ' (inactivo)'}
+                </option>
+              ))}
+          </select>
+        </label>
+        <label className="campo">
           <span>Detenciones</span>
           <select
             value={filtro.detenciones}
@@ -270,8 +290,12 @@ export function VistaHistorial({ procesos, onCambio }: Props) {
                             <IconoComentario size={14} /> {v.comentarios}
                           </span>
                         )}
-                        <BotonIcono icono={IconoEditar} etiqueta="Editar" onClick={() => setEditando(v.id)} />
-                        <BotonIcono icono={IconoBorrar} etiqueta="Borrar" peligro onClick={() => eliminar(v)} />
+                        {puede('viajes.editar_finalizados') && (
+                          <BotonIcono icono={IconoEditar} etiqueta="Editar" onClick={() => setEditando(v.id)} />
+                        )}
+                        {puede('viajes.borrar') && (
+                          <BotonIcono icono={IconoBorrar} etiqueta="Borrar" peligro onClick={() => eliminar(v)} />
+                        )}
                         <BotonIcono
                           icono={estaAbierto ? IconoContraer : IconoExpandir}
                           etiqueta={estaAbierto ? 'Ocultar detalle' : 'Ver detalle y comentarios'}

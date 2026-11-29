@@ -3,6 +3,7 @@ import { ConfiguracionUmbrales } from '../features/detenciones/ConfiguracionUmbr
 import type { UmbralConfigurado } from '../features/detenciones/tipos';
 import { CREDITO, JuegoCamion } from '../features/juego/JuegoCamion';
 import { AdministrarProcesos } from '../features/procesos/AdministrarProcesos';
+import { useSesion } from '../features/acceso/sesion';
 import type { Proceso } from '../features/procesos/tipos';
 
 interface Props {
@@ -17,6 +18,7 @@ const VENTANA_MS = 1500;
 
 /** Configuración: procesos (nombre, color, estado), tiempos del cronómetro y créditos. */
 export function VistaConfiguracion({ procesos, umbrales, onProcesosCambiados, onUmbralesGuardados }: Props) {
+  const { puede } = useSesion();
   const [jugando, setJugando] = useState(false);
   const clics = useRef<number[]>([]);
 
@@ -32,12 +34,19 @@ export function VistaConfiguracion({ procesos, umbrales, onProcesosCambiados, on
 
   return (
     <>
-      <AdministrarProcesos procesos={procesos} onCambio={() => void onProcesosCambiados()} />
-      <ConfiguracionUmbrales
-        procesos={procesos.filter((p) => p.activo)}
-        umbrales={umbrales}
-        onGuardado={onUmbralesGuardados}
-      />
+      {puede('configuracion.procesos') && (
+        <AdministrarProcesos procesos={procesos} onCambio={() => void onProcesosCambiados()} />
+      )}
+      {puede('configuracion.tiempos') && (
+        <ConfiguracionUmbrales
+          procesos={procesos.filter((p) => p.activo)}
+          umbrales={umbrales}
+          onGuardado={onUmbralesGuardados}
+        />
+      )}
+      {!puede('configuracion.procesos') && !puede('configuracion.tiempos') && (
+        <p className="nota">Tu rol no administra procesos ni tiempos. Tu contraseña se cambia desde tu menú de usuario (arriba a la derecha).</p>
+      )}
       <footer className="pie-credito" onClick={alClicCredito}>
         {CREDITO}
       </footer>

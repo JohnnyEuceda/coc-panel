@@ -14,6 +14,7 @@ import {
 import { Cronometro } from '../detenciones/Cronometro';
 import type { UmbralConfigurado } from '../detenciones/tipos';
 import { estadoCronometro, resolverUmbrales } from '../detenciones/umbrales';
+import { useSesion } from '../acceso/sesion';
 import { DetalleViaje } from './DetalleViaje';
 import type { Viaje } from './tipos';
 
@@ -38,6 +39,9 @@ const COLUMNAS = 8;
 export function TablaViajes(p: Props) {
   const { viajes, umbrales, ahora, ocupado } = p;
   const [abierto, setAbierto] = useState<number | null>(null);
+  const { puede } = useSesion();
+  const opera = puede('viajes.operar');
+  const edita = puede('viajes.editar_en_ruta');
 
   if (viajes.length === 0) {
     return <p className="vacio">No hay viajes en ruta para los procesos de esta pestaña.</p>;
@@ -103,7 +107,7 @@ export function TablaViajes(p: Props) {
                         <IconoComentario size={14} /> {v.comentarios}
                       </span>
                     )}
-                    {det ? (
+                    {opera && (det ? (
                       <button className="boton boton--exito" disabled={deshabilitado} onClick={() => p.onReanudar(v)}>
                         <IconoReanudar size={TAM_ICONO} /> Reanudó
                       </button>
@@ -111,9 +115,13 @@ export function TablaViajes(p: Props) {
                       <button className="boton boton--peligro" disabled={deshabilitado} onClick={() => p.onDetener(v)}>
                         <IconoDetener size={TAM_ICONO} /> Detenido
                       </button>
+                    ))}
+                    {edita && (
+                      <BotonIcono icono={IconoEditar} etiqueta="Editar viaje" disabled={deshabilitado} onClick={() => p.onEditar(v)} />
                     )}
-                    <BotonIcono icono={IconoEditar} etiqueta="Editar viaje" disabled={deshabilitado} onClick={() => p.onEditar(v)} />
-                    <BotonIcono icono={IconoLlegada} etiqueta="Llegó a destino" disabled={deshabilitado} onClick={() => p.onFinalizar(v)} />
+                    {opera && (
+                      <BotonIcono icono={IconoLlegada} etiqueta="Llegó a destino" disabled={deshabilitado} onClick={() => p.onFinalizar(v)} />
+                    )}
                     <BotonIcono
                       icono={estaAbierto ? IconoContraer : IconoExpandir}
                       etiqueta={estaAbierto ? 'Ocultar detalle' : 'Ver detalle y comentarios'}

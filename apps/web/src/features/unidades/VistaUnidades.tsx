@@ -7,6 +7,7 @@ import { useCarga } from '../../shared/hooks/useCarga';
 import { coincide } from '../../shared/lib/texto';
 import { EtiquetaEstado, InsigniaProceso, InterruptorActivo } from '../../shared/ui/Estado';
 import { Modal } from '../../shared/ui/Modal';
+import { useSesion } from '../acceso/sesion';
 import { BotonIcono } from '../../shared/ui/BotonIcono';
 import {
   IconoAgregar,
@@ -26,6 +27,7 @@ import { ACCESO_GPS_VACIO, apiUnidades, type AccesoGps, type DatosUnidad, type U
 
 /** Unidades: placa, registro interno (opcional), tipo, empresa y proceso. */
 export function VistaUnidades({ procesos }: { procesos: Proceso[] }) {
+  const { puede } = useSesion();
   const { datos, error, recargar } = useCarga(() => apiUnidades.listar());
   const cargaTipos = useCarga(() => apiTiposUnidad.listar());
   const tipos = cargaTipos.datos ?? [];
@@ -52,7 +54,7 @@ export function VistaUnidades({ procesos }: { procesos: Proceso[] }) {
     setErrorForm(null);
     setVerContrasena(false);
     let gps = ACCESO_GPS_VACIO;
-    if (u) {
+    if (u && puede('unidades.acceso_gps')) {
       try {
         gps = await apiUnidades.accesoGps(u.id);
       } catch (e) {
@@ -216,7 +218,7 @@ export function VistaUnidades({ procesos }: { procesos: Proceso[] }) {
                 </td>
                 <td className="acciones">
                   <BotonIcono icono={IconoEditar} etiqueta="Editar" onClick={() => abrir(u)} />
-                  <BotonIcono icono={IconoBorrar} etiqueta="Borrar" peligro onClick={() => eliminar(u)} />
+                  {puede('catalogos.borrar') && <BotonIcono icono={IconoBorrar} etiqueta="Borrar" peligro onClick={() => eliminar(u)} />}
                 </td>
               </tr>
             ))}
@@ -305,6 +307,7 @@ export function VistaUnidades({ procesos }: { procesos: Proceso[] }) {
             </div>
           </div>
 
+          {puede('unidades.acceso_gps') && (
           <fieldset className="grupo-campos">
             <legend>Acceso a plataforma GPS (opcional)</legend>
             <div className="rejilla">
@@ -347,6 +350,7 @@ export function VistaUnidades({ procesos }: { procesos: Proceso[] }) {
             </div>
             <p className="nota">La contraseña se guarda cifrada y no se muestra en la tabla de unidades.</p>
           </fieldset>
+          )}
           {errorForm && <p className="error">{errorForm}</p>}
         </Modal>
       )}

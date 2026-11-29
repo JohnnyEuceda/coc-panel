@@ -16,7 +16,7 @@ export class RepositorioMotoristasPg implements RepositorioMotoristas {
   listar(): Promise<Motorista[]> {
     return this.db.consultar<Motorista>(`
       SELECT m.id, m.nombre1, m.nombre2, m.apellido1, m.apellido2,
-             m.nombre_completo AS "nombreCompleto", m.dni, m.telefono, m.activo,
+             m.nombre_completo AS "nombreCompleto", m.dni, m.telefono, m.activo, m.comentarios,
              json_build_object('id', e.id, 'nombre', e.nombre) AS empresa,
              COALESCE((SELECT array_agg(mp.proceso_id ORDER BY mp.proceso_id)
                        FROM motorista_proceso mp WHERE mp.motorista_id = m.id), '{}') AS "procesoIds",
@@ -35,9 +35,9 @@ export class RepositorioMotoristasPg implements RepositorioMotoristas {
   crear(d: DatosMotorista): Promise<number> {
     return this.db.transaccion(async (tx) => {
       const [fila] = await tx.consultar<{ id: number }>(
-        `INSERT INTO motorista (nombre1, nombre2, apellido1, apellido2, dni, telefono, empresa_id, activo)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8) RETURNING id`,
-        [d.nombre1, d.nombre2, d.apellido1, d.apellido2, d.dni, d.telefono, d.empresaId, d.activo],
+        `INSERT INTO motorista (nombre1, nombre2, apellido1, apellido2, dni, telefono, empresa_id, activo, comentarios)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9) RETURNING id`,
+        [d.nombre1, d.nombre2, d.apellido1, d.apellido2, d.dni, d.telefono, d.empresaId, d.activo, d.comentarios],
       );
       await reemplazarProcesos(tx, fila!.id, d.procesoIds);
       return fila!.id;
@@ -49,9 +49,9 @@ export class RepositorioMotoristasPg implements RepositorioMotoristas {
       const filas = await tx.consultar(
         `UPDATE motorista
             SET nombre1 = $2, nombre2 = $3, apellido1 = $4, apellido2 = $5,
-                dni = $6, telefono = $7, empresa_id = $8, activo = $9
+                dni = $6, telefono = $7, empresa_id = $8, activo = $9, comentarios = $10
           WHERE id = $1 RETURNING id`,
-        [id, d.nombre1, d.nombre2, d.apellido1, d.apellido2, d.dni, d.telefono, d.empresaId, d.activo],
+        [id, d.nombre1, d.nombre2, d.apellido1, d.apellido2, d.dni, d.telefono, d.empresaId, d.activo, d.comentarios],
       );
       if (filas.length === 0) return false;
       await reemplazarProcesos(tx, id, d.procesoIds);

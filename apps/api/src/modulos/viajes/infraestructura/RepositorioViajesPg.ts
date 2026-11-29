@@ -114,6 +114,12 @@ export class RepositorioViajesPg implements RepositorioViajes, ConsultaReglasVia
     if (f.salidaHasta) agregar(f.salidaHasta, (n) => `v.salida_en < ${hasta(n)}`);
     if (f.llegadaDesde) agregar(f.llegadaDesde, (n) => `v.llegada_en >= ${desde(n)}`);
     if (f.llegadaHasta) agregar(f.llegadaHasta, (n) => `v.llegada_en < ${hasta(n)}`);
+    if (f.operadorId)
+      agregar(
+        f.operadorId,
+        (n) => `EXISTS (SELECT 1 FROM monitoreo_operador m WHERE m.usuario_id = ${n} AND m.proceso_id = v.proceso_id
+                 AND m.desde <= COALESCE(v.llegada_en, now()) AND m.hasta >= v.salida_en)`,
+      );
     if (f.detenciones === 'con') condiciones.push('EXISTS (SELECT 1 FROM detencion z WHERE z.viaje_id = v.id)');
     if (f.detenciones === 'sin') condiciones.push('NOT EXISTS (SELECT 1 FROM detencion z WHERE z.viaje_id = v.id)');
 

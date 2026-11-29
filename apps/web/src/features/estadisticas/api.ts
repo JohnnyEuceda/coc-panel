@@ -1,22 +1,5 @@
 import { pedir } from '../../shared/api/http';
 
-export interface ResumenProceso {
-  id: number;
-  nombre: string;
-  color: string;
-  enRuta: number;
-  detenidos: number;
-  hoy: number;
-  semana: number;
-  mes: number;
-  anio: number;
-}
-
-export interface Resumen {
-  porProceso: ResumenProceso[];
-  totales: Omit<ResumenProceso, 'id' | 'nombre' | 'color'>;
-}
-
 export type Periodo = 'hoy' | 'semana' | 'mes' | 'anio';
 
 export const PERIODOS: { id: Periodo; etiqueta: string }[] = [
@@ -26,6 +9,37 @@ export const PERIODOS: { id: Periodo; etiqueta: string }[] = [
   { id: 'anio', etiqueta: 'Este año' },
 ];
 
+export interface ElementoTop {
+  id: number;
+  nombre: string;
+  valor: number;
+  /** Dato secundario (minutos detenido, duración promedio…). */
+  extra: number | null;
+}
+
+export interface Estadisticas {
+  periodo: Periodo;
+  conteos: Record<Periodo, number>;
+  resumen: {
+    finalizados: number;
+    duracionPromedioMin: number | null;
+    conDetencion: number;
+    detenciones: number;
+    minutosDetenido: number;
+  };
+  porProceso: { id: number; nombre: string; color: string; valor: number }[];
+  /** 24 valores: salidas por hora del día (0–23). */
+  porHora: number[];
+  tops: {
+    motoristasViajes: ElementoTop[];
+    motoristasDetenciones: ElementoTop[];
+    unidadesDetenciones: ElementoTop[];
+    empresasDetenido: ElementoTop[];
+    rutas: ElementoTop[];
+  };
+}
+
 export const apiEstadisticas = {
-  resumen: () => pedir<Resumen>('/resumen'),
+  obtener: (periodo: Periodo, mio: boolean) =>
+    pedir<Estadisticas>(`/estadisticas?periodo=${periodo}&mio=${mio}`),
 };

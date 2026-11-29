@@ -1,5 +1,6 @@
 import { IconoMarca, IconoMostrarMenu, IconoOcultarMenu, TAM_ICONO_MENU } from '../shared/ui/iconos';
-import { MENU, type Vista } from './navegacion';
+import { useSesion } from '../features/acceso/sesion';
+import { menuPara, type Vista } from './navegacion';
 
 interface Props {
   vista: Vista;
@@ -10,10 +11,13 @@ interface Props {
   detenidos: number;
 }
 
-const VERSION = 'v0.4.1';
+export const VERSION = 'v0.5.0';
 
-/** Menú lateral ocultable: en modo colapsado solo muestra los iconos. */
+/** Menú lateral ocultable: en modo colapsado solo muestra los iconos. Solo lista lo que el usuario puede usar. */
 export function MenuLateral({ vista, onElegir, colapsado, onAlternar, detenidos }: Props) {
+  const { usuario, puede } = useSesion();
+  const menu = menuPara(usuario.esGlobal, puede);
+
   return (
     <aside className="menu" aria-label="Menú principal">
       <div className="menu__marca">
@@ -22,12 +26,12 @@ export function MenuLateral({ vista, onElegir, colapsado, onAlternar, detenidos 
         </span>
         <span className="menu__marca-texto">
           <strong>COC Panel</strong>
-          <span>Centro de Operaciones y Control</span>
+          <span>{usuario.centroActivo.nombre}</span>
         </span>
       </div>
 
       <nav>
-        {MENU.map((g) => (
+        {menu.map((g) => (
           <div key={g.grupo}>
             <div className="menu__grupo">{g.grupo}</div>
             {g.items.map((item) => {

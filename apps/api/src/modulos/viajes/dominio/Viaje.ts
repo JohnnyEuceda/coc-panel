@@ -186,6 +186,8 @@ export interface FiltroHistorial {
   readonly llegadaDesde?: string;
   readonly llegadaHasta?: string;
   readonly detenciones: FiltroDetenciones;
+  /** Usuario que tuvo el viaje en su pantalla de Monitoreo. */
+  readonly operadorId?: number;
   readonly pagina: number;
   readonly limite: number;
 }

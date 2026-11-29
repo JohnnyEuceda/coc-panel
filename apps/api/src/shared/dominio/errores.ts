@@ -16,3 +16,12 @@ export class Conflicto extends ErrorDeDominio {}
 
 /** Los datos no cumplen una regla de negocio. */
 export class DatosInvalidos extends ErrorDeDominio {}
+
+/** No hay sesión válida. */
+export class NoAutenticado extends ErrorDeDominio {}
+
+/** Hay sesión, pero no tiene permiso para esta acción. */
+export class Prohibido extends ErrorDeDominio {}
+
+/** Demasiados intentos (p. ej. inicio de sesión). */
+export class DemasiadosIntentos extends ErrorDeDominio {}

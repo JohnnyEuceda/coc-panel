@@ -90,7 +90,12 @@ Puertos (configurables en `.env`): web **8080**, PostgreSQL **5433**, ambos solo
 | `catalogos` | Opciones del formulario de viaje para un proceso (solo lo que cumple las reglas) |
 | `viajes` | Registrar, editar, finalizar, borrar, listar en ruta e **historial**; **reglas de coherencia** |
 | `detenciones` | Cronómetro (iniciar / finalizar) y umbrales |
-| `resumen` | Conteos por proceso y totales |
+| `acceso` | Inicio/cierre de sesión, cambio de contraseña, centro activo; **seguridad de todas las rutas** (`http/politicas.ts` + `http/seguridadHttp.ts`) |
+| `usuarios` | Equipo de cada centro (número consecutivo, contraseña temporal, anti-escalamiento) |
+| `roles` | Roles como combinaciones libres de permisos (solo el usuario global los crea) |
+| `centros` | Centros de monitoreo, los "clientes" del SaaS (solo usuario global) |
+| `monitoreo` | Latido de la pantalla Monitoreo y "monitoreado por" de cada viaje |
+| `estadisticas` | Conteos, duración, % con detención, rankings y horas pico (reemplaza a `resumen`) |
 
 ### 4.3 Estructura de carpetas
 ```
@@ -196,7 +201,14 @@ Cambios al esquema: **siempre en una migración nueva** (`db/migrations/003_…s
 | Catálogo de viaje | `GET /catalogos/viaje?procesoId=&motoristaId=&unidadId=&origenId=&destinoId=` (los ids opcionales fuerzan incluir los valores actuales al editar) |
 | Viajes | `GET /viajes?procesoIds=&estado=` · `GET /viajes/historial?…filtros…&pagina&limite` · `GET /viajes/:id` · `POST /viajes` · `PUT /viajes/:id` · `POST /viajes/:id/finalizar {observacionFinal}` · `DELETE /viajes/:id` |
 | Detenciones | `POST /viajes/:id/detenciones` · `POST /detenciones/:id/finalizar` · `GET/PUT /umbrales-detencion` |
-| Resumen | `GET /resumen` |
+| Acceso | `POST /auth/login` · `POST /auth/logout` · `GET /auth/sesion` · `POST /auth/cambiar-contrasena` · `POST /auth/centro-activo` (global) |
+| Usuarios | `GET/POST /usuarios` · `PUT /usuarios/:id` · `POST /usuarios/:id/restablecer-contrasena` · `GET /operadores` |
+| Roles | `GET /roles` · `GET /permisos` · `POST /roles` · `PUT/DELETE /roles/:id` (crear/editar/borrar: solo global) |
+| Centros | `GET/POST /centros` · `PUT /centros/:id` (solo global) |
+| Monitoreo | `POST /monitoreo/latido {procesoIds}` · `GET /monitoreo/viajes/:id` (quién lo monitoreó) |
+| Estadísticas | `GET /estadisticas?periodo=hoy|semana|mes|anio&mio=true|false` |
+
+**Permisos por ruta:** tabla única en `modulos/acceso/http/politicas.ts`. Una ruta que no esté en la tabla solo la puede usar el usuario global (**denegar por defecto**). El historial acepta además `operadorId` (monitoreado por).
 
 ## 7. Cómo hacerlo crecer (recetas)
 
@@ -204,12 +216,14 @@ Cambios al esquema: **siempre en una migración nueva** (`db/migrations/003_…s
 1. Crear `apps/api/src/modulos/<nombre>/` con `dominio/`, `aplicacion/`, `infraestructura/` e `index.ts` (y `http/` si hay muchas rutas).
 2. Si necesita datos de otro slice, definir un **puerto propio** en su dominio. No importar del otro slice.
 3. Exportar `crearModulo<Nombre>(db, …): ModuloHttp` y sumarlo a la lista en `main.ts`.
+3b. **Agregar sus rutas a `modulos/acceso/http/politicas.ts`** con el permiso que corresponda. Si no, solo el usuario global podrá usarlas.
+3c. Las tablas nuevas con datos de un centro llevan `centro_id INTEGER NOT NULL DEFAULT coc_centro()` + política RLS (ver migración 006).
 4. Si necesita tablas, crear `db/migrations/00N_<nombre>.sql` y, si aplica, actualizar el seed de demo.
 5. Escribir pruebas de dominio en `*.test.ts`.
 
 ### Nueva feature en el frontend
 1. Crear `apps/web/src/features/<nombre>/` con `api.ts`, los tipos, la lógica pura (con prueba) y los componentes.
-2. Para que aparezca en el menú, agregar un item en `app/navegacion.ts` y su caso en `App.tsx`.
+2. Para que aparezca en el menú, agregar un item en `app/navegacion.ts` (con `permisos` o `soloGlobal`) y su caso en `App.tsx`. Para ocultar botones según el rol: `const { puede } = useSesion(); puede('catalogos.borrar')`. Ocultar es comodidad: la API valida siempre.
 3. Para ventanas usar `shared/ui/Modal`; para cargar datos, `useCarga`; para acciones de tabla, `BotonIcono`; para iconos, `shared/ui/iconos.ts`.
 
 ### Agregar a la paleta
@@ -226,7 +240,27 @@ Con Node 20 o superior: `cd apps/api; npm install; $env:DATABASE_URL="postgres:/
   - El listado nunca las devuelve.
   - Si se pierde la clave, no se pueden recuperar: hay que respaldarla aparte.
 - Antes de usar datos reales fuera de este equipo, hace falta la aprobación de SAI y de TI.
-- Todavía **no hay usuarios ni login** (uso local).
+- **Usuarios y sesiones (v0.5.0):** ver la sección 9.1.
+
+### 9.1 Seguridad del SaaS (v0.5.0)
+| Amenaza | Defensa |
+|---------|---------|
+| Robo de contraseñas de la base | **scrypt** (N=2^17, r=8, p=1, OWASP) con sal; nunca texto plano. Máx. 2 cálculos simultáneos para no agotar memoria. |
+| Robo de la sesión por JavaScript (XSS) | Sesión en cookie **httpOnly** (JS no la lee) + cabecera **CSP** estricta en nginx. |
+| Sesión robada de la base | En la base solo se guarda el **SHA-256** del token. |
+| CSRF (otro sitio hace peticiones con tu sesión) | Cookie **SameSite=Strict** + cabecera obligatoria `X-Requested-With: coc` + `Origin` debe coincidir con `Host`. |
+| Fuerza bruta | 5 fallos por correo+IP, 50 por correo (distribuido) o 30 por IP en 15 min → 429. Mensaje genérico y hash ficticio (mismo tiempo si el correo no existe). |
+| Un centro ve datos de otro | **Row Level Security** de PostgreSQL con `FORCE` y la API conectada con el rol `coc_app` (**sin** superusuario ni BYPASSRLS). El contexto (centro/usuario) se fija por transacción. |
+| Escalamiento de privilegios | Un usuario solo asigna roles cuyos permisos ya tiene y no edita a alguien con más permisos. Roles y centros: solo el global. |
+| Ruta nueva olvidada | Denegar por defecto: sin regla en `politicas.ts` = solo global. |
+| Contraseña inicial filtrada | Temporal, generada por el servidor, se muestra una vez y obliga a cambiarla. Cambiar contraseña cierra las demás sesiones. |
+| Clickjacking / sniffing | `frame-ancestors 'none'`, `X-Frame-Options DENY`, `nosniff`, `Referrer-Policy`. |
+
+**Vigencia de la sesión:** 12 h sin uso (se renueva con cada petición) y máximo 7 días. Cerrar sesión o desactivar al usuario la invalida al instante (por eso se usan sesiones en base y no JWT).
+
+**Secretos en `.env`** (los genera `scripts/preparar-env.ps1` desde `iniciar.bat`): `CLAVE_CIFRADO`, `DB_APP_PASSWORD`, `ADMIN_CORREO` y `ADMIN_CONTRASENA` (solo se usa para crear el usuario global la primera vez; luego se exige cambiarla). `COOKIE_SEGURA=true` solo con HTTPS.
+
+**Usuario global:** único (índice `uq_usuario_global`), del dueño de la plataforma. No usa rol: tiene todos los permisos y cambia de centro desde su menú de usuario.
 
 ## 10. Hoja de ruta
 
@@ -238,10 +272,11 @@ Con Node 20 o superior: `cd apps/api; npm install; $env:DATABASE_URL="postgres:/
 4. Retomar el "Excel de hoy" por proceso (la plantilla ya está en la base).
 5. Remolque (cabezal + remolque) y viajes con varios destinos.
 6. Formulario para guardias (QR por portón).
-7. Usuarios y roles antes de salir a la red o a la nube.
+7. ~~Usuarios y roles~~ ✅ v0.5.0. Para publicar en internet: HTTPS, `COOKIE_SEGURA=true`, base administrada con respaldos y aprobación de SAI/TI.
+8. Registrar el **autor** de cada comentario de viaje (la tabla aún no guarda quién comentó).
 
-### Futuro: operadores y centros de operación ⏸ (no implementar todavía)
-> **Recordatorio para Claude:** proponer esto a Johnny cuando el producto esté estable o cuando no haya más ideas en curso.
+### ✅ Operadores y centros de operación (implementado en v0.5.0)
+> Quedó así: `centro_operacion` (id 1 = COC Honduras), `usuario` con rol, `monitoreo_operador (usuario, proceso, desde, hasta)`. Lo de abajo es la idea original; queda pendiente "tiempos de reacción" por operador.
 
 - **Centro de operación** (`centro_operacion`): COC por país; puede haber más de un centro en un país. **Id 0 = COC Honduras actual.**
 - **Operador** (`operador`): el monitor que usa el sistema, asignado a un centro de operación. **Id 0 = el operador actual (Johnny).**

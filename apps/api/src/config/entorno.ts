@@ -14,6 +14,16 @@ const esquemaEntorno = z.object({
   CLAVE_CIFRADO: z.string().min(1, 'Falta CLAVE_CIFRADO en el .env (ejecuta iniciar.bat para generarla)'),
   /** Zona horaria para "hoy", "esta semana", filtros por fecha, etc. */
   ZONA_HORARIA: z.string().default('America/Tegucigalpa'),
+  /** Contraseña del rol de base de datos sin privilegios con el que atiende la API (iniciar.bat la genera). */
+  DB_APP_PASSWORD: z.string().min(1, 'Falta DB_APP_PASSWORD en el .env (ejecuta iniciar.bat para generarla)'),
+  /** Usuario global (solo se usan la primera vez, para crearlo). */
+  ADMIN_CORREO: z.string().optional(),
+  ADMIN_CONTRASENA: z.string().optional(),
+  /** true cuando se sirve por HTTPS: la cookie de sesión solo viaja cifrada. */
+  COOKIE_SEGURA: z
+    .enum(['true', 'false'])
+    .default('false')
+    .transform((v) => v === 'true'),
   LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace']).default('info'),
 });
 

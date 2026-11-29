@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
-import { formatearFechaHora, formatearMinutos } from '../../shared/lib/formato';
-import { IconoComentario, IconoEnviar, IconoTelefono, TAM_ICONO } from '../../shared/ui/iconos';
+import { formatearFechaHora, formatearHora, formatearMinutos } from '../../shared/lib/formato';
+import { IconoComentario, IconoEnviar, IconoMonitoreadoPor, IconoTelefono, TAM_ICONO } from '../../shared/ui/iconos';
+import { useSesion } from '../acceso/sesion';
+import { apiMonitoreo, type MonitorDeViaje } from '../monitoreo/api';
 import { apiViajes } from './api';
 import type { ComentarioViaje, Viaje } from './tipos';
 
@@ -20,9 +22,12 @@ export function DetalleViaje({ viaje: v, onComentarioAgregado }: Props) {
   const [texto, setTexto] = useState('');
   const [enviando, setEnviando] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [monitores, setMonitores] = useState<MonitorDeViaje[] | null>(null);
+  const { puede } = useSesion();
 
   useEffect(() => {
     apiViajes.comentarios(v.id).then(setComentarios, (e: Error) => setError(e.message));
+    apiMonitoreo.monitoresDeViaje(v.id).then(setMonitores, () => setMonitores([]));
   }, [v.id]);
 
   const agregar = async () => {
@@ -101,6 +106,29 @@ export function DetalleViaje({ viaje: v, onComentarioAgregado }: Props) {
               : `${v.detenciones.cantidad} · ${formatearMinutos(v.detenciones.minutos)} en total`}
           </dd>
         </div>
+        <div className="detalle-viaje__ancho">
+          <dt className="con-icono">
+            <IconoMonitoreadoPor size={12} /> Monitoreado por
+          </dt>
+          <dd>
+            {monitores === null && 'Cargando…'}
+            {monitores?.length === 0 && 'Nadie lo tuvo en su pantalla de Monitoreo.'}
+            {monitores && monitores.length > 0 && (
+              <span className="monitores">
+                {monitores.map((m) => (
+                  <span key={m.id} className="monitores__item">
+                    <strong>{m.nombreCompleto}</strong>
+                    {m.numero > 0 && <span className="mono"> #{m.numero}</span>}
+                    <span className="sub-linea">
+                      {' '}
+                      {formatearHora(m.desde)} – {formatearHora(m.hasta)}
+                    </span>
+                  </span>
+                ))}
+              </span>
+            )}
+          </dd>
+        </div>
         {v.observaciones && (
           <div className="detalle-viaje__ancho">
             <dt>Observaciones</dt>
@@ -131,6 +159,7 @@ export function DetalleViaje({ viaje: v, onComentarioAgregado }: Props) {
             ))}
           </ol>
         )}
+        {puede('viajes.comentar') && (
         <div className="comentarios__nuevo">
           <textarea
             rows={2}
@@ -146,6 +175,7 @@ export function DetalleViaje({ viaje: v, onComentarioAgregado }: Props) {
             <IconoEnviar size={TAM_ICONO} /> Agregar
           </button>
         </div>
+        )}
         {error && <p className="error">{error}</p>}
       </section>
     </div>

@@ -1,4 +1,4 @@
-import { NoEncontrado } from '../../../shared/dominio/errores';
+import { NoEncontrado, Prohibido } from '../../../shared/dominio/errores';
 import type { Reloj } from '../../../shared/dominio/Reloj';
 import { textoOpcional, textoRequerido } from '../../../shared/dominio/validacion';
 import {
@@ -70,9 +70,17 @@ export class ActualizarViaje {
     private readonly reloj: Reloj,
   ) {}
 
-  async ejecutar(id: number, datos: DatosEdicionViaje): Promise<void> {
+  async ejecutar(
+    id: number,
+    datos: DatosEdicionViaje,
+    puede: { enRuta: boolean; finalizados: boolean } = { enRuta: true, finalizados: true },
+  ): Promise<void> {
     const actual = await this.repositorio.obtener(id);
     if (!actual) throw noExiste(id);
+    // Regla por rol: editar en ruta y editar finalizados son permisos distintos.
+    if (actual.estado === 'EN_RUTA' ? !puede.enRuta : !puede.finalizados) {
+      throw new Prohibido(actual.estado === 'EN_RUTA' ? 'No tienes permiso para editar viajes en ruta.' : 'No tienes permiso para editar viajes finalizados.');
+    }
 
     const limpio = validarEdicionViaje(
       {

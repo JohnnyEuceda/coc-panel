@@ -38,6 +38,7 @@ describe('motoristas', () => {
     empresaId: 1,
     procesoIds: [2, 1, 2],
     activo: true,
+    comentarios: '  Prefiere llamadas en la mañana  ',
   };
 
   it('normaliza datos y procesos', () => {

@@ -5,6 +5,79 @@ Tipos: ✨ nuevo · 🔧 cambio · 🐛 corrección · 🗃️ base de datos · 
 
 ---
 
+## [0.5.0] · 2026-11-29 · SaaS: centros de monitoreo, usuarios, roles y seguridad
+
+**Pedido por:** Johnny Euceda. Motivo: que el panel sirva para varios centros de monitoreo (SaaS), con operadores, gerentes y responsabilidad por turno; y estadísticas más útiles.
+
+### ✨ Nuevo
+- **Inicio de sesión** con correo y contraseña. La contraseña temporal obliga a crear una propia al entrar.
+- **Centros de monitoreo** (solo el usuario global): cada centro tiene sus propios procesos, catálogos, viajes, usuarios y tiempos. El global cambia de centro desde su menú de usuario.
+- **Usuarios** (permiso "gestionar usuarios"):
+  - número de operador consecutivo por centro;
+  - nombre1, nombre2, apellido1, apellido2, correo, teléfono y rol;
+  - contraseña temporal generada por el sistema y mostrada una sola vez;
+  - restablecer contraseña y desactivar (cierra sus sesiones al instante).
+- **Roles y permisos** (solo el usuario global): roles nuevos con cualquier combinación de 19 permisos.
+  - Roles de fábrica: **Operador** (monitorea, registra y edita; no borra ni edita finalizados) y **Gerente de centro** (todo dentro de su centro, incluido borrar y gestionar su equipo).
+  - Anti-escalamiento: nadie asigna un rol con permisos que él no tiene.
+- **Menú y botones según permisos:** cada usuario ve solo lo que puede usar. La API vuelve a validar todo.
+- **Menú de usuario** (arriba a la derecha): rol, número, centro, cambiar contraseña y cerrar sesión.
+- **Responsabilidad de monitoreo:**
+  - la pantalla Monitoreo envía un "latido" cada minuto con los procesos de la pestaña abierta;
+  - cada viaje muestra **"Monitoreado por"** (quién y de qué hora a qué hora; puede haber varios en cambio de turno);
+  - el Historial tiene el filtro **"Monitoreado por"**.
+- **Monitoreo:** la sección de pestañas y procesos se **pliega**. La cabecera dice **"Monitoreando: A1 · Granel · Pollo vivo"**.
+- **Estadísticas rediseñadas** (se quitaron "En ruta" y "Detenidos", que ya están en Monitoreo, y la tabla "Detalle por proceso"):
+  - tarjetas: viajes del periodo, viajes del año, **duración promedio** y **% de viajes con detención**;
+  - viajes por proceso y **salidas por hora del día** (hora pico);
+  - rankings: motoristas con más viajes, motoristas con más detenciones, unidades con más detenciones, empresas con más tiempo detenido y rutas más frecuentes (con duración promedio);
+  - botón **"Monitoreado por mí"**.
+- **Comentarios del motorista:** campo libre en el formulario; se ve en la tabla, se busca y se exporta.
+
+### 🔧 Cambios
+- Credenciales GPS: solo quien tiene el permiso "acceso GPS" las ve o cambia. Sin el permiso, se conservan las que había.
+- Editar un viaje finalizado exige "editar finalizados"; editar uno en ruta, "editar en ruta".
+- Exportar a Excel/PDF es un permiso del rol.
+- `iniciar.bat` usa `scripts/preparar-env.ps1` para generar los secretos que falten.
+
+### 🗃️ Base de datos (migración 006)
+- Tablas nuevas: `centro_operacion`, `permiso`, `rol`, `rol_permiso`, `usuario`, `sesion`, `intento_acceso` y `monitoreo_operador`.
+- `centro_id` agregado a procesos y catálogos; únicos por centro. Los datos existentes pasaron al centro 1 (COC Honduras).
+- `motorista.comentarios` y `grupo.usuario_id`: cada quien tiene sus propias pestañas.
+- **Row Level Security con FORCE** en todas las tablas de negocio.
+- Al arrancar, la API crea el rol `coc_app` (sin superusuario ni BYPASSRLS) y atiende con él.
+
+### 🔒 Seguridad (decisión: sesiones en base, no JWT)
+- **No se usó JWT:** un JWT no se puede revocar antes de que venza. Si se desactiva a un operador o se cierra su sesión, su token seguiría sirviendo.
+- **Se eligieron sesiones en base:**
+  - cookie httpOnly + SameSite=Strict;
+  - en la base solo se guarda el SHA-256 del token;
+  - vencen tras 12 h sin uso y como máximo a los 7 días.
+- Contraseñas con **scrypt** (parámetros OWASP).
+- Bloqueo de fuerza bruta: 5 fallos por correo+IP, 50 por correo y 30 por IP, en 15 minutos.
+- Anti-CSRF: cabecera propia + Origin = Host.
+- Cabeceras CSP, X-Frame-Options, nosniff y Referrer-Policy en nginx. La IP real ya no se puede falsificar con X-Forwarded-For.
+- Tabla única de permisos por ruta, **denegar por defecto**.
+
+### ✅ Verificado
+- 41 pruebas de la API (incluye políticas, anti-escalamiento, contraseñas y scrypt) y 10 de la web.
+- Prueba de punta a punta (34 verificaciones) contra la app real:
+  - un centro nuevo ve 0 procesos, 0 motoristas y 0 viajes del otro;
+  - no puede editar un motorista ajeno (el original quedó intacto);
+  - el operador no borra, no gestiona usuarios, no crea roles, no cambia de centro y no edita finalizados;
+  - el gerente solo ve su equipo y no crea centros;
+  - CSRF bloqueado, y el 6.º intento de login queda bloqueado.
+- En la base, el rol de la API sin contexto ve 0 viajes; con el centro 1 ve 14 y con otro centro, 0.
+- Se revisaron en el navegador el login, Monitoreo, Estadísticas y Usuarios.
+- Los datos de prueba se borraron. El usuario global quedó con su contraseña temporal del `.env`.
+
+### ⏭️ Pendiente
+- Guardar el **autor** de cada comentario de viaje.
+- Tiempos de reacción por operador.
+- Para internet: HTTPS, `COOKIE_SEGURA=true`, base administrada con respaldos y aprobación de SAI/TI.
+
+---
+
 ## [0.4.1] · 2026-11-29 · Exportar a Excel/PDF, filtros alineados y Monitoreo destacado
 
 **Pedido por:** Johnny Euceda. Motivo: sus compañeros veían todas las pantallas iguales.

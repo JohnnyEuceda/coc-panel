@@ -12,6 +12,8 @@ export interface Motorista {
   empresa: { id: number; nombre: string };
   procesoIds: number[];
   activo: boolean;
+  /** Notas libres del equipo sobre el motorista. */
+  comentarios: string | null;
   /** null = no está en lista negra */
   bloqueo: { id: number; motivo: string; bloqueadoEn: string } | null;
 }
@@ -26,6 +28,7 @@ export interface DatosMotorista {
   empresaId: number;
   procesoIds: number[];
   activo: boolean;
+  comentarios: string | null;
 }
 
 export interface RegistroBloqueo {

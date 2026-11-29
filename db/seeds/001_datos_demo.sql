@@ -54,7 +54,7 @@ INSERT INTO tipo_unidad (codigo, nombre, es_remolque) VALUES
     ('CAM_REF',   'Camión pequeño refrigerado',       FALSE),
     ('CAM_INC',   'Camioncito climatizado',           FALSE),
     ('CAJON',     'Cajón seco',                       TRUE)
-ON CONFLICT (codigo) DO NOTHING; -- Cabezal y Camión ya los crea la migración 005
+ON CONFLICT (centro_id, codigo) DO NOTHING; -- Cabezal y Camión ya los crea la migración 005
 
 INSERT INTO unidad (placa, numero_registro, tipo_unidad_id, empresa_id, proceso_id)
 SELECT x.placa, x.reg, t.id, e.id, p.id
@@ -108,7 +108,7 @@ INSERT INTO ubicacion (nombre) VALUES
 
 -- Tipos de plantel de la demo (los base los crea la migración 005)
 INSERT INTO tipo_ubicacion (codigo, nombre) VALUES ('PUERTO', 'Puerto'), ('FRONTERA', 'Frontera / aduana')
-ON CONFLICT (codigo) DO NOTHING;
+ON CONFLICT (centro_id, codigo) DO NOTHING;
 
 UPDATE ubicacion u SET tipo_ubicacion_id = t.id
 FROM (VALUES

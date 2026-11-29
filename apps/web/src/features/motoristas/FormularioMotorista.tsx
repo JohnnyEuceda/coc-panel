@@ -29,6 +29,7 @@ export function FormularioMotorista({ motorista, empresas, procesos, onGuardado,
     empresaId: motorista?.empresa.id ?? 0,
     procesoIds: motorista?.procesoIds ?? [],
     activo: motorista?.activo ?? true,
+    comentarios: motorista?.comentarios ?? '',
   }));
   const [historial, setHistorial] = useState<RegistroBloqueo[]>([]);
   const [error, setError] = useState<string | null>(null);
@@ -59,7 +60,12 @@ export function FormularioMotorista({ motorista, empresas, procesos, onGuardado,
     }
     setEnviando(true);
     setError(null);
-    const datos = { ...d, nombre2: d.nombre2?.trim() || null, apellido2: d.apellido2?.trim() || null };
+    const datos = {
+      ...d,
+      nombre2: d.nombre2?.trim() || null,
+      apellido2: d.apellido2?.trim() || null,
+      comentarios: d.comentarios?.trim() || null,
+    };
     try {
       if (motorista) await apiMotoristas.actualizar(motorista.id, datos);
       else await apiMotoristas.crear(datos);
@@ -139,6 +145,16 @@ export function FormularioMotorista({ motorista, empresas, procesos, onGuardado,
             </label>
           ))}
         </fieldset>
+        <label className="campo campo--ancho">
+          <span>Comentarios</span>
+          <textarea
+            rows={3}
+            maxLength={2000}
+            value={d.comentarios ?? ''}
+            onChange={(e) => cambiar({ comentarios: e.target.value })}
+            placeholder="Notas para el equipo: horarios, forma de contacto, observaciones…"
+          />
+        </label>
         <div className="campo--ancho">
           <InterruptorActivo activo={d.activo} onCambiar={(activo) => cambiar({ activo })} />
         </div>

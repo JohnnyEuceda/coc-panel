@@ -8,6 +8,7 @@ import type { BaseDeDatos } from '../../shared/infraestructura/db/BaseDeDatos';
 import { esquemaParametroId, idPositivo } from '../../shared/http/esquemas';
 import type { ModuloHttp } from '../../shared/http/ModuloHttp';
 import type { Cifrador } from '../../shared/dominio/Cifrador';
+import { tienePermiso, type UsuarioSesion } from '../acceso/dominio/Permisos';
 import {
   ActualizarUnidad,
   CrearUnidad,
@@ -54,12 +55,18 @@ export function crearModuloUnidades(db: BaseDeDatos, cifrador: Cifrador): Modulo
         const { id } = esquemaParametroId.parse(request.params);
         return accesoGps.ejecutar(id);
       });
-      app.post('/unidades', async (request, reply) =>
-        reply.status(201).send(await crear.ejecutar(esquemaUnidad.parse(request.body))),
-      );
+      // Sin el permiso de acceso GPS no se pueden ver NI cambiar esas credenciales.
+      const puedeGps = (u: UsuarioSesion | null) => !!u && tienePermiso(u, 'unidades.acceso_gps');
+      app.post('/unidades', async (request, reply) => {
+        const datos = esquemaUnidad.parse(request.body);
+        const gps = puedeGps(request.usuario) ? datos.gps : { plataforma: null, usuario: null, contrasena: null };
+        return reply.status(201).send(await crear.ejecutar({ ...datos, gps }));
+      });
       app.put('/unidades/:id', async (request, reply) => {
         const { id } = esquemaParametroId.parse(request.params);
-        await actualizar.ejecutar(id, esquemaUnidad.parse(request.body));
+        const datos = esquemaUnidad.parse(request.body);
+        const gps = puedeGps(request.usuario) ? datos.gps : await accesoGps.ejecutar(id);
+        await actualizar.ejecutar(id, { ...datos, gps });
         return reply.status(204).send();
       });
       app.delete('/unidades/:id', async (request, reply) => {
