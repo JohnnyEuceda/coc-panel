@@ -32,7 +32,7 @@ Además:
 - El botón **Nuevo viaje** está siempre en la barra superior.
 
 ### Diseño visual
-- **Iconos:** Lucide (trazo fino), importados **solo** desde `apps/web/src/shared/ui/iconos.ts` con nombres de negocio (`IconoDetener`, `IconoLlegada`…). **No usar emojis en la interfaz.**
+- **Iconos:** Lucide (trazo fino), importados **solo** desde `frontend/src/shared/ui/iconos.ts` con nombres de negocio (`IconoDetener`, `IconoLlegada`…). **No usar emojis en la interfaz.**
 - **Identidad CMI:**
   - **Naranja `--marca: #f39200`** (siempre naranja) en el ícono de la app, el favicon y la sección activa del menú.
   - **Menú lateral negro mate** (`#161616`) en ambos modos.
@@ -68,67 +68,96 @@ Puertos (configurables en `.env`): web **8080**, PostgreSQL **5433**, ambos solo
 
 ## 4. Arquitectura
 
-### 4.1 Principios
-- **Vertical slices:** el código se agrupa **por funcionalidad**. Una funcionalidad nueva es una carpeta nueva.
-- **Clean Architecture dentro de cada slice:** `dominio` ← `aplicacion` ← `infraestructura` / `http`. El dominio no conoce Postgres ni HTTP.
-- **SOLID:**
-  - Un caso de uso por clase. Los CRUD agrupan sus clases en `CasosDeUsoX.ts`.
-  - Los módulos se suman sin tocar los existentes.
-  - Puertos pequeños.
-  - Las dependencias se inyectan en la **raíz de composición** (`apps/api/src/main.ts`).
-- **Los slices no se importan entre sí.** Si un slice necesita un dato de otro, define su propio puerto. Ejemplos: `ConsultaEmpresas` en motoristas, `ConsultaReglasViaje` en viajes, `ConsultaViajes` en detenciones.
+### 4.1 Principios: Clean Architecture en 4 capas (v0.5.1)
+```
+                         COC PANEL
+                             |
+          +------------------+------------------+
+          |                                     |
+      FRONTEND (frontend/)                BACKEND (backend/)
+      React + Vite                              |
+                                       CLEAN ARCHITECTURE
+                                                |
+              +-----------------+---------------+-----------------+
+              |                 |               |                 |
+         coc-panel.domain  coc-panel.     coc-panel.        coc-panel.API
+                           applications   infrastructure
+         Entidades         Features       PostgreSQL (pg)   Controladores HTTP
+         Reglas puras      (casos de uso) Repositorios      (Fastify)
+         Errores           Contratos      BaseDeDatos       Seguridad y
+                           DTOs           (≈ DbContext)     permisos
+                           Validación     RLS, cifrado,     main.ts (arma todo)
+                           (Zod)          migraciones
+                                                |
+                                                v
+                                           PostgreSQL
+```
+Equivalencias con el modelo .NET que se usa de referencia: **EF Core / DbContext** → `BaseDeDatos` + `pg` (SQL parametrizado). **Repository** → `Repositorio*Pg`. **Controller** → `coc-panel.API/controladores/*`. **FluentValidation / DTOs** → esquemas **Zod** en `dtos.ts`.
 
-### 4.2 Slices de la API (`apps/api/src/modulos/`)
-| Slice | Responsabilidad |
-|-------|-----------------|
-| `procesos` | CRUD de procesos (nombre, color, estado) |
-| `grupos` | Pestañas del usuario y sus procesos |
-| `empresas` | Empresas y procesos que atienden; impide quitar procesos en uso |
-| `motoristas` | Motoristas, procesos autorizados, lista negra |
-| `unidades` | Unidades y tipos de unidad |
-| `planteles` | Planteles (tabla `ubicacion`) y su rol por proceso |
-| `catalogos` | Opciones del formulario de viaje para un proceso (solo lo que cumple las reglas) |
-| `viajes` | Registrar, editar, finalizar, borrar, listar en ruta e **historial**; **reglas de coherencia** |
-| `detenciones` | Cronómetro (iniciar / finalizar) y umbrales |
-| `acceso` | Inicio/cierre de sesión, cambio de contraseña, centro activo; **seguridad de todas las rutas** (`http/politicas.ts` + `http/seguridadHttp.ts`) |
-| `usuarios` | Equipo de cada centro (número consecutivo, contraseña temporal, anti-escalamiento) |
-| `roles` | Roles como combinaciones libres de permisos (solo el usuario global los crea) |
-| `centros` | Centros de monitoreo, los "clientes" del SaaS (solo usuario global) |
-| `monitoreo` | Latido de la pantalla Monitoreo y "monitoreado por" de cada viaje |
-| `estadisticas` | Conteos, duración, % con detención, rankings y horas pico (reemplaza a `resumen`) |
+**Regla de dependencias** (la revisa `backend/arquitectura.test.ts` en cada build; si se rompe, no compila la imagen):
+- `domain` no depende de nadie ni de librerías externas.
+- `applications` → solo `domain` (+ `zod`).
+- `infrastructure` → `applications` y `domain` (+ `pg`). Implementa los **contratos**.
+- `API` → todas. Es la única que conoce Fastify y la que arma todo (raíz de composición: `coc-panel.API/main.ts`).
+- **El SQL solo vive en `infrastructure`** (también lo revisa la prueba).
+
+Dentro de cada capa, el código se agrupa **por feature** (`viajes/`, `motoristas/`, `usuarios/`…), así que lo de una funcionalidad sigue junto.
+
+**SOLID:**
+- Un caso de uso por clase. Los CRUD agrupan sus clases en `CasosDeUsoX.ts`.
+- Contratos pequeños.
+- Las dependencias se inyectan.
+- Una feature no importa los contratos de otra: define el suyo. Ejemplos: `ConsultaEmpresas` en motoristas, `ConsultaReglasViaje` en viajes, `ConsultaViajes` en detenciones.
+
+### 4.2 Features del backend
+| Feature | domain | applications | infrastructure | API (controlador) |
+|---------|--------|--------------|----------------|-------------------|
+| `procesos` | Proceso | CRUD | Pg | procesos.ts |
+| `grupos` | Grupo | pestañas del usuario | Pg | grupos.ts |
+| `empresas` | Empresa (no quitar procesos en uso) | CRUD | Pg | empresas.ts |
+| `motoristas` | Motorista, lista negra | CRUD + lista negra | Pg | motoristas.ts |
+| `unidades` | Unidad, acceso GPS | CRUD + GPS cifrado | Pg | unidades.ts |
+| `planteles` | Plantel y su rol por proceso | CRUD | Pg | planteles.ts |
+| `catalogoSimple` | — | tipos id+nombre reutilizable | Pg | comun/CatalogoSimple.ts |
+| `catalogos` | — | opciones válidas del formulario de viaje | Pg | catalogos.ts |
+| `viajes` | Viaje, **reglas de coherencia** | registrar, editar, finalizar, historial, comentarios | Pg | viajes.ts + rutasViajes.ts |
+| `detenciones` | Detención, umbrales | iniciar/finalizar, umbrales | Pg | detenciones.ts + rutasDetenciones.ts |
+| `acceso` | Permisos, Contraseña, Tokens | iniciar/cerrar sesión, cambiar contraseña | Pg + **scrypt** | acceso.ts + `seguridad/` (políticas, cookie, CSRF, contexto RLS) |
+| `usuarios` | Usuario | equipo del centro, anti-escalamiento | Pg | usuarios.ts |
+| `roles` | Rol | roles con permisos libres | Pg | roles.ts |
+| `centros` | Centro, umbrales iniciales | centros del SaaS | Pg | centros.ts |
+| `monitoreo` | tolerancia del latido | latido, "monitoreado por" | Pg | monitoreo.ts |
+| `estadisticas` | periodos, tops | arma el tablero | Pg (SQL de reportes) | estadisticas.ts |
 
 ### 4.3 Estructura de carpetas
 ```
 coc-panel/
-├─ iniciar.bat · detener.bat · ver-logs.bat · borrar-datos.bat
+├─ iniciar.bat · detener.bat · ver-logs.bat · borrar-datos.bat · scripts/preparar-env.ps1
 ├─ docker-compose.yml · .env.example
 ├─ db/
-│  ├─ migrations/  001_esquema_inicial · 002_catalogos_y_reglas · 003_paleta_zen · 004_paleta_original · 005_planteles_comentarios   (orden, una sola vez)
+│  ├─ migrations/  001 … 006_centros_usuarios_seguridad   (orden, una sola vez)
 │  └─ seeds/       001_datos_demo.sql   (FICTICIOS; solo si CARGAR_DATOS_DEMO=true)
 ├─ docs/           PROYECTO.md (este) · BITACORA_CAMBIOS.md
-└─ apps/
-   ├─ api/src/
-   │  ├─ main.ts                raíz de composición
-   │  ├─ servidor.ts            Fastify + /api + errores
-   │  ├─ config/entorno.ts      variables de entorno (Zod)
-   │  ├─ shared/                errores, Reloj, validacion, Cifrador/CifradorAes, catalogoSimple (CRUD id+nombre reutilizable), BaseDeDatos, migraciones, traducirErrorPg, esquemas http
-   │  └─ modulos/<slice>/       dominio/ · aplicacion/ · infraestructura/ · http/ (opcional) · index.ts
-   └─ web/src/
-      ├─ app/                   App.tsx (menú, barra superior, datos compartidos, alertas) · navegacion.ts (secciones del menú) · MenuLateral.tsx · Vista*.tsx
-      ├─ public/                favicon.svg
-      ├─ shared/                api (http, catalogoSimple) · hooks (useCarga, useFiltros, useTema, useAhora, usePersistente) · lib (texto, formato, avisos) · ui (iconos, BotonIcono, Filtros, GestorCatalogo, Modal, SelectorColor, paleta, Estado)
-      └─ features/<feature>/    api.ts · tipos · lógica pura (+ .test.ts) · componentes
+├─ backend/
+│  ├─ package.json · tsconfig*.json · Dockerfile · arquitectura.test.ts
+│  ├─ coc-panel.domain/          <feature>/Entidad.ts (+ .test.ts) · comun/ (errores, validacion)
+│  ├─ coc-panel.applications/    <feature>/CasosDeUso*.ts · contratos.ts · dtos.ts · comun/ (Reloj, Cifrador, esquemas)
+│  ├─ coc-panel.infrastructure/  <feature>/Repositorio*Pg.ts · persistencia/ (BaseDeDatos, contexto RLS, migraciones, rolAplicacion, traducirErrorPg) · seguridad/ (HasherScrypt, CifradorAes) · configuracion/entorno.ts
+│  └─ coc-panel.API/             main.ts (arma todo) · servidor.ts · controladores/ · seguridad/ (politicas, seguridadHttp) · comun/ (ModuloHttp, manejadorErrores, actor, CatalogoSimple)
+└─ frontend/src/
+   ├─ app/                   App.tsx · navegacion.ts · MenuLateral.tsx · Vista*.tsx
+   ├─ shared/                api (http) · hooks · lib · ui (iconos, Modal, BotonExportar…)
+   └─ features/<feature>/    api.ts · tipos · lógica pura (+ .test.ts) · componentes
 ```
-
 ### 4.4 Flujo de una petición
-`React (features/*/api.ts)` → `nginx /api` → `Fastify (index.ts o http/)` → Zod valida la forma → **caso de uso** → reglas del **dominio** → **repositorio** → PostgreSQL.
+`React (features/*/api.ts)` → `nginx /api` → **controlador** (`coc-panel.API`) → DTO Zod valida la forma (`applications/<feature>/dtos.ts`) → **caso de uso** (`applications`) → reglas del **dominio** → **contrato** implementado por el **repositorio** (`infrastructure`) → PostgreSQL.
 Errores del dominio: `NoEncontrado` → 404, `Conflicto` → 409, `DatosInvalidos` → 400. Los errores de Postgres se traducen a esos mismos tipos con mensajes claros (`traducirErrorPg.ts`).
 
 ### 4.5 Decisiones importantes
 | Decisión | Por qué |
 |----------|---------|
 | Reglas de viaje en el **dominio** (`validarCoherencia`) con un puerto que trae los "hechos" | Probables sin base de datos y con mensajes claros |
-| El formulario solo ofrece opciones válidas (slice `catalogos`) y la API vuelve a validar | Doble seguridad: la interfaz guía y la API protege |
+| El formulario solo ofrece opciones válidas (feature `catalogos`) y la API vuelve a validar | Doble seguridad: la interfaz guía y la API protege |
 | Al editar, un motorista o unidad que no cambió no se revisa por estado | Para poder corregir viajes viejos aunque hoy estén inactivos o en lista negra |
 | Lista negra como **historial** (`motorista_bloqueo`), no como un simple sí/no | Queda registro de quién, cuándo y por qué |
 | `nombre_completo` es columna **generada** | La mantiene la base; no puede quedar desincronizada |
@@ -208,29 +237,32 @@ Cambios al esquema: **siempre en una migración nueva** (`db/migrations/003_…s
 | Monitoreo | `POST /monitoreo/latido {procesoIds}` · `GET /monitoreo/viajes/:id` (quién lo monitoreó) |
 | Estadísticas | `GET /estadisticas?periodo=hoy|semana|mes|anio&mio=true|false` |
 
-**Permisos por ruta:** tabla única en `modulos/acceso/http/politicas.ts`. Una ruta que no esté en la tabla solo la puede usar el usuario global (**denegar por defecto**). El historial acepta además `operadorId` (monitoreado por).
+**Permisos por ruta:** tabla única en `backend/coc-panel.API/seguridad/politicas.ts`. Una ruta que no esté en la tabla solo la puede usar el usuario global (**denegar por defecto**). El historial acepta además `operadorId` (monitoreado por).
 
 ## 7. Cómo hacerlo crecer (recetas)
 
-### Nueva funcionalidad en la API
-1. Crear `apps/api/src/modulos/<nombre>/` con `dominio/`, `aplicacion/`, `infraestructura/` e `index.ts` (y `http/` si hay muchas rutas).
-2. Si necesita datos de otro slice, definir un **puerto propio** en su dominio. No importar del otro slice.
-3. Exportar `crearModulo<Nombre>(db, …): ModuloHttp` y sumarlo a la lista en `main.ts`.
-3b. **Agregar sus rutas a `modulos/acceso/http/politicas.ts`** con el permiso que corresponda. Si no, solo el usuario global podrá usarlas.
-3c. Las tablas nuevas con datos de un centro llevan `centro_id INTEGER NOT NULL DEFAULT coc_centro()` + política RLS (ver migración 006).
-4. Si necesita tablas, crear `db/migrations/00N_<nombre>.sql` y, si aplica, actualizar el seed de demo.
-5. Escribir pruebas de dominio en `*.test.ts`.
-
+### Nueva funcionalidad en el backend
+1. **domain:** `coc-panel.domain/<feature>/<Entidad>.ts` con la entidad y sus reglas puras (+ `.test.ts`).
+2. **applications:** `coc-panel.applications/<feature>/`:
+   - `contratos.ts`: las interfaces de repositorio que necesita;
+   - `dtos.ts`: los esquemas Zod de entrada;
+   - `CasosDeUso<Feature>.ts`: los casos de uso.
+   Si necesita datos de otra feature, define su propio contrato; no importa los de la otra.
+3. **infrastructure:** `coc-panel.infrastructure/<feature>/Repositorio<Feature>Pg.ts` implementa el contrato. Es el único lugar con SQL.
+4. **API:** `coc-panel.API/controladores/<feature>.ts` exporta `crearModulo<Feature>(db, …): ModuloHttp`. Súmalo a la lista en `coc-panel.API/main.ts`.
+5. **Permisos:** agrega sus rutas a `coc-panel.API/seguridad/politicas.ts`. Si no, solo el usuario global podrá usarlas.
+6. **Base de datos:** si necesita tablas, crea `db/migrations/00N_<nombre>.sql`. Las tablas con datos de un centro llevan `centro_id INTEGER NOT NULL DEFAULT coc_centro()` y su política RLS (ver la migración 006).
+7. Corre las pruebas: `arquitectura.test.ts` avisa si alguna capa importa algo que no debe.
 ### Nueva feature en el frontend
-1. Crear `apps/web/src/features/<nombre>/` con `api.ts`, los tipos, la lógica pura (con prueba) y los componentes.
+1. Crear `frontend/src/features/<nombre>/` con `api.ts`, los tipos, la lógica pura (con prueba) y los componentes.
 2. Para que aparezca en el menú, agregar un item en `app/navegacion.ts` (con `permisos` o `soloGlobal`) y su caso en `App.tsx`. Para ocultar botones según el rol: `const { puede } = useSesion(); puede('catalogos.borrar')`. Ocultar es comodidad: la API valida siempre.
 3. Para ventanas usar `shared/ui/Modal`; para cargar datos, `useCarga`; para acciones de tabla, `BotonIcono`; para iconos, `shared/ui/iconos.ts`.
 
 ### Agregar a la paleta
-`apps/web/src/shared/ui/paleta.ts`. Usar tonos "600" para que se lean con texto blanco en ambos modos.
+`frontend/src/shared/ui/paleta.ts`. Usar tonos "600" para que se lean con texto blanco en ambos modos.
 
 ## 8. Desarrollo sin Docker (opcional)
-Con Node 20 o superior: `cd apps/api; npm install; $env:DATABASE_URL="postgres://coc:<clave>@localhost:5433/coc"; npm run dev`. En otra terminal: `cd apps/web; npm install; npm run dev` (http://localhost:5173). Pruebas: `npm test` en cada app.
+Con Node 20 o superior: `cd backend; npm install; $env:DATABASE_URL="postgres://coc:<clave>@localhost:5433/coc"; npm run dev`. En otra terminal: `cd frontend; npm install; npm run dev` (http://localhost:5173). Pruebas: `npm test` en cada app.
 
 ## 9. Seguridad y datos
 - Los datos de demo son **ficticios**. No poner placas, motoristas ni DNI reales en el repositorio.

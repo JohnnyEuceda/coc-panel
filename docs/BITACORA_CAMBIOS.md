@@ -5,6 +5,32 @@ Tipos: ✨ nuevo · 🔧 cambio · 🐛 corrección · 🗃️ base de datos · 
 
 ---
 
+## [0.5.1] · 2026-11-29 · Backend en 4 capas: domain, applications, infrastructure y API
+
+**Pedido por:** Johnny Euceda. Motivo: separar el backend en carpetas por capa, como el esquema de referencia (Domain / Application / Infrastructure / API), sin cambiar el comportamiento del SaaS. Se mantuvo TypeScript; no se reescribió a .NET.
+
+### 🔧 Cambios
+- `apps/api` pasó a ser **`backend/`**, con cuatro carpetas:
+  - **`coc-panel.domain`:** entidades y reglas puras. No depende de nada.
+  - **`coc-panel.applications`:** features (casos de uso), **contratos** (`contratos.ts`), **DTOs y validación** (`dtos.ts` con Zod).
+  - **`coc-panel.infrastructure`:** PostgreSQL, repositorios, contexto RLS, migraciones, scrypt, AES y configuración.
+  - **`coc-panel.API`:** controladores HTTP, seguridad y permisos, y `main.ts`, que arma todo.
+- `apps/web` pasó a ser **`frontend/`**.
+- Los contratos (interfaces de repositorio) salieron del dominio y ahora viven en `applications/<feature>/contratos.ts`.
+- **Roles, centros, monitoreo y estadísticas** tenían SQL dentro del controlador (error de la v0.5.0). Ahora tienen sus capas completas: entidad, caso de uso, contrato, DTO, repositorio y controlador.
+- `CatalogoSimple` se separó en caso de uso (applications), repositorio (infrastructure) y controlador (API).
+- Nueva prueba **`backend/arquitectura.test.ts`**. Falla la compilación si una capa importa a otra que no le corresponde o si aparece SQL fuera de infrastructure.
+
+### 🐛 Corregido
+- El `tsconfig` no incluía bien las carpetas con punto en el nombre. Ahora usa `coc-panel.<capa>/**/*.ts`.
+
+### ✅ Verificado
+- Chequeo de tipos sin errores.
+- 46 pruebas pasan: las 41 anteriores y 5 de arquitectura.
+- Se repitió la prueba de punta a punta de seguridad (34 verificaciones: aislamiento entre centros, permisos de operador y gerente, CSRF y fuerza bruta) con los mismos resultados que en la v0.5.0.
+- Se borraron los datos de prueba; el usuario global sigue con su contraseña temporal del `.env`.
+
+---
 ## [0.5.0] · 2026-11-29 · SaaS: centros de monitoreo, usuarios, roles y seguridad
 
 **Pedido por:** Johnny Euceda. Motivo: que el panel sirva para varios centros de monitoreo (SaaS), con operadores, gerentes y responsabilidad por turno; y estadísticas más útiles.

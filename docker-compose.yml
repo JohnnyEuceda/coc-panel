@@ -23,7 +23,7 @@ services:
   api:
     build:
       context: .
-      dockerfile: apps/api/Dockerfile
+      dockerfile: backend/Dockerfile
     restart: unless-stopped
     environment:
       DATABASE_URL: postgres://${POSTGRES_USER:-coc}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-coc}
@@ -47,7 +47,7 @@ services:
 
   web:
     build:
-      context: apps/web
+      context: frontend
     restart: unless-stopped
     depends_on:
       api:

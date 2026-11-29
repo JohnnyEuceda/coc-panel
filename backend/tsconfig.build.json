@@ -1,0 +1,5 @@
+{
+  "extends": "./tsconfig.json",
+  "include": ["coc-panel.domain/**/*.ts", "coc-panel.applications/**/*.ts", "coc-panel.infrastructure/**/*.ts", "coc-panel.API/**/*.ts"],
+  "exclude": ["**/*.test.ts"]
+}
