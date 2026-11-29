@@ -1,5 +1,7 @@
 import { useMemo, useState } from 'react';
 import { useFiltros } from '../../shared/hooks/useFiltros';
+import { exportar } from '../../shared/lib/exportar';
+import { BotonExportar } from '../../shared/ui/BotonExportar';
 import { BotonQuitarFiltros, EncabezadoOrden } from '../../shared/ui/Filtros';
 import { useCarga } from '../../shared/hooks/useCarga';
 import { formatearFechaHora } from '../../shared/lib/formato';
@@ -72,9 +74,35 @@ export function VistaMotoristas({ procesos }: { procesos: Proceso[] }) {
     <section className="tarjeta">
       <div className="tarjeta__titulo">
         <h2>Registro de motoristas</h2>
-        <button className="boton" onClick={() => setEditando('nuevo')}>
-          <IconoAgregar size={TAM_ICONO} /> Nuevo motorista
-        </button>
+        <div className="tarjeta__acciones">
+          <BotonExportar
+            deshabilitado={lista.length === 0}
+            onExportar={(formato) =>
+              exportar(formato, {
+                titulo: 'Motoristas',
+                nombreArchivo: 'motoristas',
+                detalle: f.activos > 0 ? `${f.activos} filtros aplicados` : 'Sin filtros',
+                filas: lista,
+                columnas: [
+                  { titulo: 'Nombre', valor: (m) => m.nombreCompleto, ancho: 32 },
+                  { titulo: 'DNI', valor: (m) => m.dni, ancho: 18 },
+                  { titulo: 'Teléfono', valor: (m) => m.telefono, ancho: 14 },
+                  { titulo: 'Empresa', valor: (m) => m.empresa.nombre, ancho: 26 },
+                  {
+                    titulo: 'Procesos',
+                    valor: (m) => m.procesoIds.map((id) => porId.get(id)?.nombre ?? id).join(', '),
+                    ancho: 40,
+                  },
+                  { titulo: 'Estado', valor: (m) => (m.bloqueo ? 'Lista negra' : m.activo ? 'Activo' : 'Inactivo'), ancho: 12 },
+                  { titulo: 'Motivo lista negra', valor: (m) => m.bloqueo?.motivo, ancho: 36 },
+                ],
+              })
+            }
+          />
+          <button className="boton" onClick={() => setEditando('nuevo')}>
+            <IconoAgregar size={TAM_ICONO} /> Nuevo motorista
+          </button>
+        </div>
       </div>
 
       <div className="filtros">

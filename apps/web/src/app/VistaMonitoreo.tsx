@@ -136,8 +136,35 @@ export function VistaMonitoreo(p: Props) {
 
   const sinProcesosEnGrupo = grupo && seleccionados.length === 0;
 
+  const detenidosTotal = viajes.filter((v) => v.detencionActiva).length;
+
   return (
     <>
+      {/* Cabecera propia: identifica la pantalla principal de seguimiento. */}
+      <section className="monitoreo-cabecera" aria-label="Resumen en vivo">
+        <div className="monitoreo-cabecera__texto">
+          <span className="en-vivo">
+            <span className="en-vivo__punto" aria-hidden /> EN VIVO
+          </span>
+          <h2>Seguimiento de viajes en ruta</h2>
+          <p>Pantalla principal de monitoreo · se actualiza sola cada 15 segundos</p>
+        </div>
+        <div className="monitoreo-cabecera__cifras">
+          <div className="cifra">
+            <span className="cifra__valor">{viajes.length}</span>
+            <span className="cifra__etiqueta">en ruta</span>
+          </div>
+          <div className={`cifra ${detenidosTotal > 0 ? 'cifra--alerta' : ''}`}>
+            <span className="cifra__valor">{detenidosTotal}</span>
+            <span className="cifra__etiqueta">detenidos</span>
+          </div>
+          <div className={`cifra ${p.alertas.length > 0 ? 'cifra--alerta' : ''}`}>
+            <span className="cifra__valor">{p.alertas.length}</span>
+            <span className="cifra__etiqueta">alertas</span>
+          </div>
+        </div>
+      </section>
+
       <PanelAlertas alertas={p.alertas} onDescartar={p.onDescartarAlerta} />
 
       <section className="tarjeta selector">

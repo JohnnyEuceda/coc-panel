@@ -20,7 +20,7 @@ import { FormularioViaje } from '../features/viajes/FormularioViaje';
 import { useViajes } from '../features/viajes/useViajes';
 import { VistaHistorial } from '../features/viajes/VistaHistorial';
 import { MenuLateral } from './MenuLateral';
-import { ITEMS_MENU, type Vista } from './navegacion';
+import { ITEMS_MENU, MENU, type Vista } from './navegacion';
 import { VistaConfiguracion } from './VistaConfiguracion';
 import { VistaMonitoreo } from './VistaMonitoreo';
 
@@ -67,6 +67,7 @@ export function App() {
   const procesoSugerido = typeof pestana === 'number' ? grupos.find((g) => g.id === pestana)?.procesoIds : undefined;
   const titulo = ITEMS_MENU.find((i) => i.id === vista);
   const IconoTitulo = titulo?.icono;
+  const grupoActual = MENU.find((g) => g.items.some((i) => i.id === vista))?.grupo;
 
   return (
     <div className={`app ${menuColapsado ? 'app--menu-colapsado' : ''}`} onClick={prepararAudio}>
@@ -80,10 +81,13 @@ export function App() {
 
       <div className="principal">
         <header className="barra-superior">
-          <h1>
-            {IconoTitulo && <IconoTitulo size={20} strokeWidth={1.75} />}
-            {titulo?.etiqueta}
-          </h1>
+          <div className="barra-superior__titulo">
+            <span className="barra-superior__grupo">{grupoActual}</span>
+            <h1>
+              {IconoTitulo && <IconoTitulo size={20} strokeWidth={1.75} />}
+              {titulo?.etiqueta}
+            </h1>
+          </div>
           <div className="barra-superior__lado">
             <span className="reloj mono">{new Date(ahora).toLocaleTimeString('es-HN', { hour12: false })}</span>
             {permiso === 'default' && (

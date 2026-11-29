@@ -1,5 +1,7 @@
 import { useState } from 'react';
 import { useFiltros } from '../../shared/hooks/useFiltros';
+import { exportar } from '../../shared/lib/exportar';
+import { BotonExportar } from '../../shared/ui/BotonExportar';
 import { BotonQuitarFiltros, EncabezadoOrden } from '../../shared/ui/Filtros';
 import { useCarga } from '../../shared/hooks/useCarga';
 import { coincide } from '../../shared/lib/texto';
@@ -103,9 +105,31 @@ export function VistaUnidades({ procesos }: { procesos: Proceso[] }) {
     <section className="tarjeta">
       <div className="tarjeta__titulo">
         <h2>Unidades</h2>
-        <button className="boton" onClick={() => abrir()}>
-          <IconoAgregar size={TAM_ICONO} /> Nueva unidad
-        </button>
+        <div className="tarjeta__acciones">
+          <BotonExportar
+            deshabilitado={lista.length === 0}
+            onExportar={(formato) =>
+              exportar(formato, {
+                titulo: 'Unidades',
+                nombreArchivo: 'unidades',
+                detalle: f.activos > 0 ? `${f.activos} filtros aplicados` : 'Sin filtros',
+                filas: lista,
+                // Nunca se exportan credenciales GPS.
+                columnas: [
+                  { titulo: 'Placa', valor: (u) => u.placa, ancho: 14 },
+                  { titulo: 'Registro interno', valor: (u) => u.registro, ancho: 14 },
+                  { titulo: 'Tipo', valor: (u) => u.tipo.nombre, ancho: 28 },
+                  { titulo: 'Empresa', valor: (u) => u.empresa.nombre, ancho: 28 },
+                  { titulo: 'Proceso', valor: (u) => u.proceso.nombre, ancho: 26 },
+                  { titulo: 'Estado', valor: (u) => (u.activo ? 'Activo' : 'Inactivo'), ancho: 10 },
+                ],
+              })
+            }
+          />
+          <button className="boton" onClick={() => abrir()}>
+            <IconoAgregar size={TAM_ICONO} /> Nueva unidad
+          </button>
+        </div>
       </div>
       <div className="filtros">
         <label className="campo">

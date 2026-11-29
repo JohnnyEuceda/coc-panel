@@ -45,7 +45,7 @@ export function TablaViajes(p: Props) {
 
   return (
     <div className="tabla-contenedor">
-      <table className="tabla">
+      <table className="tabla tabla--monitoreo">
         <thead>
           <tr>
             <th>Proceso</th>

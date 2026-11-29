@@ -1,5 +1,7 @@
 import { useMemo, useState } from 'react';
 import { useFiltros } from '../../shared/hooks/useFiltros';
+import { exportar } from '../../shared/lib/exportar';
+import { BotonExportar } from '../../shared/ui/BotonExportar';
 import { coincide } from '../../shared/lib/texto';
 import { BotonQuitarFiltros, EncabezadoOrden } from '../../shared/ui/Filtros';
 import { useCarga } from '../../shared/hooks/useCarga';
@@ -80,9 +82,32 @@ export function VistaEmpresas({ procesos }: { procesos: Proceso[] }) {
     <section className="tarjeta">
       <div className="tarjeta__titulo">
         <h2>Empresas de transporte</h2>
-        <button className="boton" onClick={() => abrir()}>
-          <IconoAgregar size={TAM_ICONO} /> Nueva empresa
-        </button>
+        <div className="tarjeta__acciones">
+          <BotonExportar
+            deshabilitado={lista.length === 0}
+            onExportar={(formato) =>
+              exportar(formato, {
+                titulo: 'Empresas de transporte',
+                nombreArchivo: 'empresas',
+                detalle: f.activos > 0 ? `${f.activos} filtros aplicados` : 'Sin filtros',
+                filas: lista,
+                columnas: [
+                  { titulo: 'Empresa', valor: (e) => e.nombre, ancho: 32 },
+                  {
+                    titulo: 'Procesos',
+                    valor: (e) => e.procesoIds.map((id) => porId.get(id)?.nombre ?? id).join(', '),
+                    ancho: 45,
+                  },
+                  { titulo: 'Comentarios', valor: (e) => e.comentarios, ancho: 50 },
+                  { titulo: 'Estado', valor: (e) => (e.activo ? 'Activa' : 'Inactiva'), ancho: 10 },
+                ],
+              })
+            }
+          />
+          <button className="boton" onClick={() => abrir()}>
+            <IconoAgregar size={TAM_ICONO} /> Nueva empresa
+          </button>
+        </div>
       </div>
       <div className="filtros">
         <label className="campo">

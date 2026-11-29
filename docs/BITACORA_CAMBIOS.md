@@ -5,6 +5,34 @@ Tipos: ✨ nuevo · 🔧 cambio · 🐛 corrección · 🗃️ base de datos · 
 
 ---
 
+## [0.4.1] · 2026-11-29 · Exportar a Excel/PDF, filtros alineados y Monitoreo destacado
+
+**Pedido por:** Johnny Euceda. Motivo: sus compañeros veían todas las pantallas iguales.
+
+### ✨ Nuevo
+- **Exportar la vista actual a Excel (.xlsx) o PDF** en Motoristas, Unidades, Empresas, Planteles e Historial.
+  - Se exporta lo que se ve: filtros y orden aplicados.
+  - El **Historial** exporta **todas** las páginas que cumplen los filtros, de 200 en 200, no solo las 50 visibles.
+  - PDF horizontal con título, fecha de generación, cantidad de registros, filtros aplicados y número de página.
+  - **Unidades nunca exporta credenciales GPS.**
+  - Las librerías (`write-excel-file`, `jspdf` + `jspdf-autotable`) se cargan **solo al exportar**: la app no se hace más pesada.
+  - Código: `shared/lib/exportar.ts` (utilidad) y `shared/ui/BotonExportar.tsx`.
+- **Cabecera de Monitoreo:**
+  - franja negra mate con borde naranja CMI;
+  - indicador **EN VIVO** que pulsa;
+  - título "Seguimiento de viajes en ruta" y cifras grandes de en ruta, detenidos y alertas (en rojo si hay);
+  - tabla de seguimiento con letra más grande.
+- **Barra superior:** muestra arriba del título el grupo de la sección (Operación, Catálogos o Sistema).
+
+### 🐛 Corregido
+- **Filtros encimados:** cada control respeta el ancho de su columna y hay más espacio entre ellos. Los nombres largos se recortan con "…" en el control cerrado y se ven completos al desplegarlo.
+
+### ✅ Verificado
+- Excel (firma ZIP `PK`) y PDF (`%PDF`) generados desde Motoristas.
+- El PDF del Historial trae los 14 viajes, con encabezados y acentos correctos.
+
+---
+
 ## [0.4.0] · 2026-11-29 · Planteles completos, comentarios de viaje, acceso GPS cifrado, filtros y easter egg
 
 **Pedido por:** Johnny Euceda (CMR-06).

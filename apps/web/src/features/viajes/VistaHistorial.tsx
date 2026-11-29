@@ -1,5 +1,7 @@
 import { Fragment, useEffect, useState } from 'react';
 import { useCarga } from '../../shared/hooks/useCarga';
+import { exportar, type FormatoExportacion } from '../../shared/lib/exportar';
+import { BotonExportar } from '../../shared/ui/BotonExportar';
 import { formatearFechaHora, formatearMinutos } from '../../shared/lib/formato';
 import { compararTexto } from '../../shared/lib/texto';
 import { BotonIcono } from '../../shared/ui/BotonIcono';
@@ -25,6 +27,8 @@ import { FormularioViaje } from './FormularioViaje';
 import type { FiltroHistorial, Viaje } from './tipos';
 
 const LIMITE = 50;
+/** Máximo que la API entrega por página; la exportación recorre todas. */
+const LIMITE_EXPORTACION = 200;
 const COLUMNAS = 9;
 
 const FILTRO_VACIO: FiltroHistorial = {
@@ -73,6 +77,46 @@ export function VistaHistorial({ procesos, onCambio }: Props) {
   const cambiar = (cambio: Partial<FiltroHistorial>) => setFiltro((f) => ({ ...f, ...cambio }));
   const totalPaginas = datos ? Math.max(1, Math.ceil(datos.total / LIMITE)) : 1;
 
+  /** Exporta TODOS los viajes que cumplen los filtros (no solo la página visible). */
+  const exportarHistorial = async (formato: FormatoExportacion) => {
+    const todos: Viaje[] = [];
+    for (let p = 1; ; p++) {
+      const pagina = await apiViajes.historial(filtroAplicado, p, LIMITE_EXPORTACION);
+      todos.push(...pagina.viajes);
+      if (todos.length >= pagina.total || pagina.viajes.length === 0) break;
+    }
+    const activos = (Object.keys(FILTRO_VACIO) as (keyof FiltroHistorial)[]).filter(
+      (k) => filtroAplicado[k] !== FILTRO_VACIO[k],
+    ).length;
+    const minutos = (v: Viaje) =>
+      v.llegadaEn ? Math.round((Date.parse(v.llegadaEn) - Date.parse(v.salidaEn)) / 60_000) : null;
+
+    await exportar(formato, {
+      titulo: 'Historial de viajes finalizados',
+      nombreArchivo: 'historial_viajes',
+      detalle: activos > 0 ? `${activos} filtros aplicados` : 'Sin filtros',
+      filas: todos,
+      columnas: [
+        { titulo: '#', valor: (v) => v.id, ancho: 7 },
+        { titulo: 'Proceso', valor: (v) => v.proceso.nombre, ancho: 22 },
+        { titulo: 'Unidad', valor: (v) => v.unidad.placa, ancho: 12 },
+        { titulo: 'Reg', valor: (v) => v.unidad.registro, ancho: 8 },
+        { titulo: 'Empresa', valor: (v) => v.empresa.nombre, ancho: 24 },
+        { titulo: 'Motorista', valor: (v) => v.motorista.nombre, ancho: 28 },
+        { titulo: 'Origen', valor: (v) => v.origen.nombre, ancho: 26 },
+        { titulo: 'Destino', valor: (v) => v.destino.nombre, ancho: 26 },
+        { titulo: 'Salida', valor: (v) => formatearFechaHora(v.salidaEn), ancho: 17 },
+        { titulo: 'Llegada', valor: (v) => formatearFechaHora(v.llegadaEn), ancho: 17 },
+        { titulo: 'Duración (min)', valor: minutos, ancho: 12 },
+        { titulo: 'Detenciones', valor: (v) => v.detenciones.cantidad, ancho: 11 },
+        { titulo: 'Min. detenido', valor: (v) => v.detenciones.minutos, ancho: 12 },
+        { titulo: 'Comentarios', valor: (v) => v.comentarios, ancho: 11 },
+        { titulo: 'Observaciones', valor: (v) => v.observaciones, ancho: 34 },
+        { titulo: 'Comentario final', valor: (v) => v.observacionFinal, ancho: 34 },
+      ],
+    });
+  };
+
   const eliminar = async (v: Viaje) => {
     if (!window.confirm(`¿Borrar el viaje #${v.id} (${v.unidad.placa}) con sus detenciones y comentarios? No se puede deshacer.`)) return;
     try {
@@ -88,10 +132,13 @@ export function VistaHistorial({ procesos, onCambio }: Props) {
     <section className="tarjeta">
       <div className="tarjeta__titulo">
         <h2>Viajes finalizados</h2>
-        <span className="contadores">
-          {datos ? `${datos.total} viajes` : ''}
-          {cargando && ' · buscando…'}
-        </span>
+        <div className="tarjeta__acciones">
+          <span className="contadores">
+            {datos ? `${datos.total} viajes` : ''}
+            {cargando && ' · buscando…'}
+          </span>
+          <BotonExportar deshabilitado={!datos || datos.total === 0} onExportar={exportarHistorial} />
+        </div>
       </div>
 
       <div className="filtros">

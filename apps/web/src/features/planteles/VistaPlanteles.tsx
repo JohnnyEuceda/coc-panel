@@ -1,5 +1,7 @@
 import { useMemo, useState } from 'react';
 import { useFiltros } from '../../shared/hooks/useFiltros';
+import { exportar } from '../../shared/lib/exportar';
+import { BotonExportar } from '../../shared/ui/BotonExportar';
 import { BotonQuitarFiltros, EncabezadoOrden } from '../../shared/ui/Filtros';
 import { apiTiposPlantel } from '../../shared/api/catalogoSimple';
 import { useCarga } from '../../shared/hooks/useCarga';
@@ -146,9 +148,38 @@ export function VistaPlanteles({ procesos }: { procesos: Proceso[] }) {
     <section className="tarjeta">
       <div className="tarjeta__titulo">
         <h2>Orígenes y destinos por proceso</h2>
-        <button className="boton" onClick={() => abrir()}>
-          <IconoAgregar size={TAM_ICONO} /> Nuevo plantel
-        </button>
+        <div className="tarjeta__acciones">
+          <BotonExportar
+            deshabilitado={lista.length === 0}
+            onExportar={(formato) => {
+              const procesosCon = (p: Plantel, rol: Rol) =>
+                p.roles
+                  .filter((r) => r.rol === rol)
+                  .map((r) => porId.get(r.procesoId)?.nombre ?? r.procesoId)
+                  .join(', ');
+              return exportar(formato, {
+                titulo: 'Planteles (orígenes y destinos)',
+                nombreArchivo: 'planteles',
+                detalle: filtro.activos > 0 ? `${filtro.activos} filtros aplicados` : 'Sin filtros',
+                filas: lista,
+                columnas: [
+                  { titulo: 'Plantel', valor: (p) => p.nombre, ancho: 32 },
+                  { titulo: 'Tipo', valor: (p) => p.tipo?.nombre, ancho: 22 },
+                  { titulo: 'Es origen en', valor: (p) => procesosCon(p, 'ORIGEN'), ancho: 34 },
+                  { titulo: 'Es destino en', valor: (p) => procesosCon(p, 'DESTINO'), ancho: 34 },
+                  { titulo: 'Latitud', valor: (p) => p.latitud, ancho: 11 },
+                  { titulo: 'Longitud', valor: (p) => p.longitud, ancho: 11 },
+                  { titulo: 'Mapa', valor: (p) => enlaceDelMapa(p), ancho: 40 },
+                  { titulo: 'Comentarios', valor: (p) => p.comentarios, ancho: 40 },
+                  { titulo: 'Estado', valor: (p) => (p.activo ? 'Activo' : 'Inactivo'), ancho: 10 },
+                ],
+              });
+            }}
+          />
+          <button className="boton" onClick={() => abrir()}>
+            <IconoAgregar size={TAM_ICONO} /> Nuevo plantel
+          </button>
+        </div>
       </div>
       <div className="filtros">
         <label className="campo">

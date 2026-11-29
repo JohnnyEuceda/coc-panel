@@ -2,7 +2,7 @@
 
 > **Lee este archivo antes de hacer cualquier cambio.** Resume qué es el proyecto, cómo está organizado y las reglas para hacerlo crecer, para no tener que leer todo el código cada vez.
 > Historial de cambios: [BITACORA_CAMBIOS.md](BITACORA_CAMBIOS.md).
-> Versión: **0.4.0** · Última actualización: **2026-11-29**
+> Versión: **0.4.1** · Última actualización: **2026-11-29**
 
 ## 1. Qué es
 
@@ -20,6 +20,10 @@ Herramienta web **local** para el Centro de Operaciones y Control (COC) de CMI. 
 | Sistema | **Configuración** | **Procesos** (nombre, color por paleta, hex o rueda; estado) y **tiempos del cronómetro** (regla global y por proceso). Pie con el crédito del desarrollador (**triple clic → easter egg** *Camioncito COC*) |
 
 Los catálogos tienen **filtros tipo Excel**: se acumulan, el nombre se ordena A→Z o Z→A con un clic, y hay un botón **Quitar filtros**.
+
+**Exportar Excel/PDF de la vista actual** (con filtros y orden aplicados) en Motoristas, Unidades, Empresas, Planteles e Historial. El Historial exporta todas las páginas. Utilidad única en `shared/lib/exportar.ts`; las librerías se cargan solo al exportar. Unidades **nunca** exporta credenciales GPS.
+
+**Monitoreo** tiene una cabecera propia (franja negra con acento naranja, indicador EN VIVO y cifras grandes) para distinguirse de las pantallas de catálogo y configuración.
 
 Además:
 - **Modo día / noche**.
@@ -229,9 +233,7 @@ Con Node 20 o superior: `cd apps/api; npm install; $env:DATABASE_URL="postgres:/
 ### Próximos (pedidos por Johnny, pendientes de implementar)
 0. **Trabajar con el acceso GPS de las unidades** (plataforma, usuario y contraseña ya se guardan). Johnny lo definirá.
 1. **Detenciones por viaje:** un viaje puede tener varias detenciones. Mostrar la **lista de detenciones** (inicio, fin, duración y comentario de cada una) dentro del **detalle desplegable del viaje**, que ya existe en Monitoreo e Historial. En el Historial, opción de ver solo las detenciones. *(La base ya lo soporta: tabla `detencion` con `motivo` por registro.)*
-2. **Exportar el historial a Excel o PDF**, con dos modos:
-   - solo los viajes (con los filtros aplicados);
-   - viajes con toda su lista de detenciones (y los comentarios del viaje).
+2. **Exportar viajes con su lista de detenciones y comentarios.** La exportación de solo viajes ya existe desde la v0.4.1; falta el modo detallado.
 3. Confirmar si los **tipos de unidad** se restringen por proceso, y administrarlos desde la interfaz.
 4. Retomar el "Excel de hoy" por proceso (la plantilla ya está en la base).
 5. Remolque (cabezal + remolque) y viajes con varios destinos.
