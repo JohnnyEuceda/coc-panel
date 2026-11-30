@@ -27,3 +27,6 @@ export const fechaOpcional = z
   .regex(/^\d{4}-\d{2}-\d{2}$/, 'Fecha con formato AAAA-MM-DD')
   .optional()
   .or(z.literal('').transform(() => undefined));
+
+/** DTO para activar / desactivar un registro: { activo }. */
+export const esquemaActivo = z.object({ activo: z.boolean() });

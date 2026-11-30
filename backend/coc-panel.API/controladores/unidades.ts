@@ -2,11 +2,11 @@ import { CasosCatalogoSimple } from '../../coc-panel.applications/catalogoSimple
 import { RepositorioCatalogoSimplePg } from '../../coc-panel.infrastructure/catalogoSimple/RepositorioCatalogoSimplePg';
 import { registrarRutasCatalogoSimple } from '../comun/CatalogoSimple';
 import type { BaseDeDatos } from '../../coc-panel.infrastructure/persistencia/BaseDeDatos';
-import { esquemaParametroId } from '../../coc-panel.applications/comun/esquemas';
+import { esquemaParametroId, esquemaActivo } from '../../coc-panel.applications/comun/esquemas';
 import type { ModuloHttp } from '../comun/ModuloHttp';
 import type { Cifrador } from '../../coc-panel.applications/comun/Cifrador';
 import { tienePermiso, type UsuarioSesion } from '../../coc-panel.domain/acceso/Permisos';
-import { ActualizarUnidad, CrearUnidad, EliminarUnidad, ListarUnidades, ObtenerAccesoGpsUnidad } from '../../coc-panel.applications/unidades/CasosDeUsoUnidades';
+import { ActualizarUnidad, CambiarEstadoUnidad, CrearUnidad, EliminarUnidad, ListarUnidades, ObtenerAccesoGpsUnidad } from '../../coc-panel.applications/unidades/CasosDeUsoUnidades';
 import { ConsultaEmpresasUnidadPg, RepositorioUnidadesPg } from '../../coc-panel.infrastructure/unidades/RepositorioUnidadesPg';
 import { esquemaUnidad } from '../../coc-panel.applications/unidades/dtos';
 
@@ -19,6 +19,7 @@ export function crearModuloUnidades(db: BaseDeDatos, cifrador: Cifrador): Modulo
   const crear = new CrearUnidad(repositorio, empresas);
   const actualizar = new ActualizarUnidad(repositorio, empresas);
   const eliminar = new EliminarUnidad(repositorio);
+  const cambiarEstado = new CambiarEstadoUnidad(repositorio, empresas);
   const tipos = new CasosCatalogoSimple(
     new RepositorioCatalogoSimplePg(db, { tabla: 'tipo_unidad', tablaUso: 'unidad', columnaUso: 'tipo_unidad_id' }),
     'El tipo de unidad',
@@ -39,6 +40,11 @@ export function crearModuloUnidades(db: BaseDeDatos, cifrador: Cifrador): Modulo
         const datos = esquemaUnidad.parse(request.body);
         const gps = puedeGps(request.usuario) ? datos.gps : { plataforma: null, usuario: null, contrasena: null };
         return reply.status(201).send(await crear.ejecutar({ ...datos, gps }));
+      });
+      app.put('/unidades/:id/activo', async (request, reply) => {
+        const { id } = esquemaParametroId.parse(request.params);
+        await cambiarEstado.ejecutar(id, esquemaActivo.parse(request.body).activo);
+        return reply.status(204).send();
       });
       app.put('/unidades/:id', async (request, reply) => {
         const { id } = esquemaParametroId.parse(request.params);

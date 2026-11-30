@@ -33,6 +33,8 @@ const vacioANulo = (texto: string) => (texto.trim() === '' ? null : texto);
 
 export const apiUnidades = {
   listar: () => pedir<Unidad[]>('/unidades'),
+  cambiarActivo: (id: number, activo: boolean) =>
+    pedir<void>(`/unidades/${id}/activo`, { metodo: 'PUT', cuerpo: { activo } }),
 
   /** Solo para el formulario de edición: trae la contraseña descifrada. */
   accesoGps: async (id: number): Promise<AccesoGps> => {

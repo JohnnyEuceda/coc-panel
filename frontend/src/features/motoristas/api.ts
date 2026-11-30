@@ -44,6 +44,8 @@ export const apiMotoristas = {
   crear: (d: DatosMotorista) => pedir<{ id: number }>('/motoristas', { metodo: 'POST', cuerpo: d }),
   actualizar: (id: number, d: DatosMotorista) => pedir<void>(`/motoristas/${id}`, { metodo: 'PUT', cuerpo: d }),
   eliminar: (id: number) => pedir<void>(`/motoristas/${id}`, { metodo: 'DELETE' }),
+  cambiarActivo: (id: number, activo: boolean) =>
+    pedir<void>(`/motoristas/${id}/activo`, { metodo: 'PUT', cuerpo: { activo } }),
   ponerEnListaNegra: (id: number, motivo: string) =>
     pedir<void>(`/motoristas/${id}/lista-negra`, { metodo: 'POST', cuerpo: { motivo } }),
   quitarDeListaNegra: (id: number, nota: string | null) =>

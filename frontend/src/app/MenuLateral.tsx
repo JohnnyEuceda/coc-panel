@@ -11,7 +11,7 @@ interface Props {
   detenidos: number;
 }
 
-export const VERSION = 'v0.5.1';
+export const VERSION = 'v0.5.2';
 
 /** Menú lateral ocultable: en modo colapsado solo muestra los iconos. Solo lista lo que el usuario puede usar. */
 export function MenuLateral({ vista, onElegir, colapsado, onAlternar, detenidos }: Props) {

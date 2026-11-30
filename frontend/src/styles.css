@@ -485,3 +485,17 @@ input:focus-visible, select:focus-visible, textarea:focus-visible, button:focus-
 .horas__barra { display: block; background: var(--dato); opacity: 0.55; border-radius: 3px 3px 0 0; min-height: 2px; transition: height 0.3s; }
 .horas__barra--pico { opacity: 1; }
 .horas__etiqueta { font-size: 0.66rem; color: var(--texto-suave); text-align: center; height: 1rem; }
+
+/* ===================== v0.5.2 · Empresa: motoristas y unidades ===================== */
+.cuadro-dependientes { display: inline-flex; align-items: center; gap: 0.75rem; padding: 0.35rem 0.65rem; border: 1px solid var(--borde-fuerte); border-radius: 6px; background: var(--superficie-2); color: var(--texto); font: inherit; font-size: 0.84rem; cursor: pointer; white-space: nowrap; }
+.cuadro-dependientes span { display: inline-flex; align-items: center; gap: 0.25rem; }
+.cuadro-dependientes small { color: var(--texto-suave); }
+.cuadro-dependientes:hover { border-color: var(--acento); background: var(--acento-suave); color: var(--acento-texto-suave); }
+.empresa-cabecera { display: flex; align-items: flex-start; gap: 1rem; flex-wrap: wrap; }
+.empresa-cabecera__icono { width: 44px; height: 44px; border-radius: 10px; display: grid; place-items: center; background: var(--marca, #f39200); color: #fff; flex: none; }
+.empresa-cabecera__texto { display: grid; gap: 0.4rem; flex: 1; min-width: 240px; }
+.empresa-cabecera__texto h2 { margin: 0; display: flex; align-items: center; gap: 0.6rem; flex-wrap: wrap; }
+.empresa-cabecera__cifras { display: flex; gap: 1.5rem; }
+.cifra-simple { display: grid; text-align: right; }
+.cifra-simple strong { font-size: 1.6rem; line-height: 1.1; }
+.cifra-simple span { color: var(--texto-suave); font-size: 0.8rem; }

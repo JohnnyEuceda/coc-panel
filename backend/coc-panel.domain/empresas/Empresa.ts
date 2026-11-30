@@ -8,6 +8,17 @@ export interface Empresa {
   readonly comentarios: string | null;
   readonly activo: boolean;
   readonly procesoIds: number[];
+  /** Cuántos motoristas y unidades le pertenecen (total y activos). */
+  readonly motoristas: number;
+  readonly motoristasActivos: number;
+  readonly unidades: number;
+  readonly unidadesActivas: number;
+}
+
+/** Resultado de guardar una empresa: cuántos dependientes quedaron inactivos. */
+export interface DependientesDesactivados {
+  readonly motoristas: number;
+  readonly unidades: number;
 }
 
 export interface DatosEmpresa {

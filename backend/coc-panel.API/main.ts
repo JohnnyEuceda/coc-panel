@@ -28,7 +28,7 @@ import { crearModuloViajes } from './controladores/viajes';
  * Raíz de composición: el ÚNICO lugar donde se conectan las piezas concretas.
  * Para agregar una funcionalidad nueva, crea su módulo en src/modulos/<nombre>,
  * súmalo a la lista "modulos" y agrega sus rutas a la tabla de políticas
- * (modulos/acceso/http/politicas.ts); si no, solo el usuario global podrá usarlas.
+ * (coc-panel.API/seguridad/politicas.ts); si no, solo el usuario global podrá usarlas.
  */
 async function iniciar(): Promise<void> {
   const entorno = leerEntorno();
@@ -37,7 +37,8 @@ async function iniciar(): Promise<void> {
   const cifrador = new CifradorAes(entorno.CLAVE_CIFRADO);
 
   // 1. Con el DUEÑO de la base: migraciones, rol sin privilegios y usuario global.
-  const dueno = crearBaseDeDatos(entorno.DATABASE_URL);
+  const conexion = { ssl: entorno.DB_SSL, ca: entorno.DB_CA_CERT } as const;
+  const dueno = crearBaseDeDatos(entorno.DATABASE_URL, { ...conexion, maximo: 2 });
   await conContexto({ sistema: true, centroId: 1 }, async () => {
     await migrar(
       dueno,
@@ -58,7 +59,7 @@ async function iniciar(): Promise<void> {
   await dueno.cerrar();
 
   // 2. La API atiende con el rol SIN privilegios: Row Level Security siempre aplica.
-  const db = crearBaseDeDatos(urlConRolAplicacion(entorno.DATABASE_URL, entorno.DB_APP_PASSWORD));
+  const db = crearBaseDeDatos(urlConRolAplicacion(entorno.DATABASE_URL, entorno.DB_APP_PASSWORD), conexion);
   const acceso = crearModuloAcceso(db, reloj, entorno.COOKIE_SEGURA);
 
   const modulos: ModuloHttp[] = [
@@ -79,7 +80,12 @@ async function iniciar(): Promise<void> {
     crearModuloEstadisticas(db, zona),
   ];
 
-  const app = await crearServidor(modulos, { nivelLog: entorno.LOG_LEVEL, validarSesion: acceso.validarSesion });
+  const app = await crearServidor(modulos, {
+    nivelLog: entorno.LOG_LEVEL,
+    validarSesion: acceso.validarSesion,
+    origenesPermitidos: entorno.ORIGENES_PERMITIDOS,
+    https: entorno.COOKIE_SEGURA,
+  });
 
   const apagar = async (senal: string) => {
     app.log.info(`Recibido ${senal}, cerrando...`);

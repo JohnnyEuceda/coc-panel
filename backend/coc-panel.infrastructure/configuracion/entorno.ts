@@ -24,6 +24,23 @@ const esquemaEntorno = z.object({
     .enum(['true', 'false'])
     .default('false')
     .transform((v) => v === 'true'),
+  /** TLS hacia PostgreSQL: off (Docker local), require (nube), verify (con DB_CA_CERT). */
+  DB_SSL: z.enum(['off', 'require', 'verify']).default('off'),
+  DB_CA_CERT: z.string().optional(),
+  /**
+   * Orígenes web autorizados a llamar la API con la sesión (anti-CSRF), separados por coma.
+   * Ej.: https://coc-panel.vercel.app. Vacío = solo el mismo host (Docker local con nginx).
+   */
+  ORIGENES_PERMITIDOS: z
+    .string()
+    .default('')
+    .transform((s) =>
+      s
+        .split(',')
+        .map((o) => o.trim().replace(/\/$/, ''))
+        .filter(Boolean),
+    )
+    .pipe(z.array(z.string().url('Cada origen de ORIGENES_PERMITIDOS debe ser una URL (https://…)'))),
   LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace']).default('info'),
 });
 

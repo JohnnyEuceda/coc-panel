@@ -1,9 +1,9 @@
 import { z } from 'zod';
 import type { Reloj } from '../../coc-panel.applications/comun/Reloj';
 import type { BaseDeDatos } from '../../coc-panel.infrastructure/persistencia/BaseDeDatos';
-import { esquemaParametroId } from '../../coc-panel.applications/comun/esquemas';
+import { esquemaParametroId, esquemaActivo } from '../../coc-panel.applications/comun/esquemas';
 import type { ModuloHttp } from '../comun/ModuloHttp';
-import { ActualizarMotorista, BloquearMotorista, CrearMotorista, EliminarMotorista, HistorialBloqueos, LevantarBloqueoMotorista, ListarMotoristas } from '../../coc-panel.applications/motoristas/CasosDeUsoMotoristas';
+import { ActualizarMotorista, BloquearMotorista, CambiarEstadoMotorista, CrearMotorista, EliminarMotorista, HistorialBloqueos, LevantarBloqueoMotorista, ListarMotoristas } from '../../coc-panel.applications/motoristas/CasosDeUsoMotoristas';
 import { ConsultaEmpresasPg, RepositorioMotoristasPg } from '../../coc-panel.infrastructure/motoristas/RepositorioMotoristasPg';
 import { esquemaMotorista } from '../../coc-panel.applications/motoristas/dtos';
 
@@ -15,6 +15,7 @@ export function crearModuloMotoristas(db: BaseDeDatos, reloj: Reloj): ModuloHttp
   const crear = new CrearMotorista(repositorio, empresas);
   const actualizar = new ActualizarMotorista(repositorio, empresas);
   const eliminar = new EliminarMotorista(repositorio);
+  const cambiarEstado = new CambiarEstadoMotorista(repositorio, empresas);
   const bloquear = new BloquearMotorista(repositorio, reloj);
   const levantar = new LevantarBloqueoMotorista(repositorio, reloj);
   const historial = new HistorialBloqueos(repositorio);
@@ -28,6 +29,11 @@ export function crearModuloMotoristas(db: BaseDeDatos, reloj: Reloj): ModuloHttp
         reply.status(201).send(await crear.ejecutar(esquemaMotorista.parse(request.body))),
       );
 
+      app.put('/motoristas/:id/activo', async (request, reply) => {
+        const { id } = esquemaParametroId.parse(request.params);
+        await cambiarEstado.ejecutar(id, esquemaActivo.parse(request.body).activo);
+        return reply.status(204).send();
+      });
       app.put('/motoristas/:id', async (request, reply) => {
         const { id } = esquemaParametroId.parse(request.params);
         await actualizar.ejecutar(id, esquemaMotorista.parse(request.body));

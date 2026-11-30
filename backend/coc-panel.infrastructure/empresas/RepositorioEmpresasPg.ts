@@ -1,5 +1,5 @@
 import type { BaseDeDatos, Consultor } from '../persistencia/BaseDeDatos';
-import type { DatosEmpresa, Empresa, ProcesoEnUso } from '../../coc-panel.domain/empresas/Empresa';
+import type { DatosEmpresa, DependientesDesactivados, Empresa, ProcesoEnUso } from '../../coc-panel.domain/empresas/Empresa';
 import type { RepositorioEmpresas } from '../../coc-panel.applications/empresas/contratos';
 
 async function reemplazarProcesos(tx: Consultor, id: number, procesoIds: readonly number[]): Promise<void> {
@@ -16,10 +16,13 @@ export class RepositorioEmpresasPg implements RepositorioEmpresas {
   listar(): Promise<Empresa[]> {
     return this.db.consultar<Empresa>(`
       SELECT e.id, e.nombre, e.comentarios, e.activo,
-             COALESCE(array_agg(ep.proceso_id ORDER BY ep.proceso_id) FILTER (WHERE ep.proceso_id IS NOT NULL), '{}') AS "procesoIds"
+             COALESCE((SELECT array_agg(ep.proceso_id ORDER BY ep.proceso_id)
+                       FROM empresa_proceso ep WHERE ep.empresa_id = e.id), '{}') AS "procesoIds",
+             (SELECT count(*)::int FROM motorista m WHERE m.empresa_id = e.id) AS motoristas,
+             (SELECT count(*)::int FROM motorista m WHERE m.empresa_id = e.id AND m.activo) AS "motoristasActivos",
+             (SELECT count(*)::int FROM unidad u WHERE u.empresa_id = e.id) AS unidades,
+             (SELECT count(*)::int FROM unidad u WHERE u.empresa_id = e.id AND u.activo) AS "unidadesActivas"
       FROM empresa e
-      LEFT JOIN empresa_proceso ep ON ep.empresa_id = e.id
-      GROUP BY e.id
       ORDER BY e.nombre`);
   }
 
@@ -34,15 +37,24 @@ export class RepositorioEmpresasPg implements RepositorioEmpresas {
     });
   }
 
-  actualizar(id: number, d: DatosEmpresa): Promise<boolean> {
+  async estaActiva(id: number): Promise<boolean | null> {
+    const [fila] = await this.db.consultar<{ activo: boolean }>('SELECT activo FROM empresa WHERE id = $1', [id]);
+    return fila ? fila.activo : null;
+  }
+
+  actualizar(id: number, d: DatosEmpresa, desactivarDependientes: boolean): Promise<DependientesDesactivados | null> {
     return this.db.transaccion(async (tx) => {
       const filas = await tx.consultar(
         'UPDATE empresa SET nombre = $2, comentarios = $3, activo = $4 WHERE id = $1 RETURNING id',
         [id, d.nombre, d.comentarios, d.activo],
       );
-      if (filas.length === 0) return false;
+      if (filas.length === 0) return null;
       await reemplazarProcesos(tx, id, d.procesoIds);
-      return true;
+      if (!desactivarDependientes) return { motoristas: 0, unidades: 0 };
+      // Misma transacción: o queda todo inactivo, o no cambia nada.
+      const motoristas = await tx.consultar('UPDATE motorista SET activo = FALSE WHERE empresa_id = $1 AND activo RETURNING id', [id]);
+      const unidades = await tx.consultar('UPDATE unidad SET activo = FALSE WHERE empresa_id = $1 AND activo RETURNING id', [id]);
+      return { motoristas: motoristas.length, unidades: unidades.length };
     });
   }
 

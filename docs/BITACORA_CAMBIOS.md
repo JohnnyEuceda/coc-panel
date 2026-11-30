@@ -5,6 +5,52 @@ Tipos: ✨ nuevo · 🔧 cambio · 🐛 corrección · 🗃️ base de datos · 
 
 ---
 
+## [0.5.2] · 2026-11-30 · Empresas: desactivación en cascada y página de la empresa; preparación para la nube
+
+**Pedido por:** Johnny Euceda.
+
+### ✨ Nuevo
+- **Desactivar una empresa desactiva a TODOS sus motoristas y unidades**, en la misma transacción.
+  - Antes de guardar se muestra cuántos quedarán inactivos y se pide confirmación.
+  - Al terminar se informa el resultado.
+- **Reactivar la empresa NO reactiva a nadie**: los motoristas y unidades se activan a mano.
+- **No se puede activar un motorista o una unidad si su empresa está inactiva** (409 "Activa primero la empresa"). Vale también desde los formularios de Motoristas y Unidades.
+- **Cuadrito "Motoristas y unidades"** en cada empresa: muestra los conteos (y cuántos están activos) y abre la **página de la empresa**, con:
+  - datos, procesos, comentarios y cifras;
+  - la tabla de sus motoristas, con DNI, teléfono, procesos, estado y lista negra;
+  - la tabla de sus unidades, con placa, registro, tipo, proceso y estado;
+  - un botón **Activar / Desactivar** en cada fila (permiso "editar catálogos").
+- API:
+  - `PUT /motoristas/:id/activo` y `PUT /unidades/:id/activo`, con el permiso `catalogos.editar`;
+  - `PUT /empresas/:id` ahora devuelve `{ motoristas, unidades }` desactivados.
+- Capas:
+  - regla en `coc-panel.domain/comun/dependenciaEmpresa.ts` (con pruebas);
+  - casos de uso `CambiarEstadoMotorista` y `CambiarEstadoUnidad`;
+  - contratos ampliados, con el SQL en infrastructure.
+
+### 🔒 Preparación para la nube (Supabase + Render + Vercel)
+- **Migración 007 `seguridad_nube`:**
+  - activa RLS en las tablas que no lo tenían (usuarios, sesiones, roles, centros, catálogos fijos), con política solo para `coc_app`;
+  - quita todo permiso a `anon` y `authenticated`, que son los roles de la Data API pública de Supabase.
+- **Conexión cifrada a PostgreSQL** (`DB_SSL=require|verify`, `DB_CA_CERT`) y soporte del pooler de Supabase (usuario `rol.<proyecto>`).
+- **El rol `coc_app` se crea sin atributos especiales.** Si llegara a tener SUPERUSER, BYPASSRLS, CREATEROLE o CREATEDB, la API no arranca.
+- **Anti-CSRF con lista de orígenes permitidos** (`ORIGENES_PERMITIDOS`), para la web servida desde Vercel.
+- **Cabeceras de seguridad en la propia API:** no-store, nosniff, DENY, CSP `default-src 'none'`, CORP y HSTS en HTTPS. En nginx se quitaron las duplicadas.
+- **`frontend/vercel.json`:**
+  - redirige `/api/*` a la API en Render, así el navegador ve un solo sitio y la cookie queda SameSite=Strict;
+  - aplica CSP, HSTS y demás cabeceras a las páginas.
+
+### ✅ Verificado
+- 48 pruebas de la API (incluye arquitectura y la regla nueva) y 10 de la web.
+- Prueba contra la API local:
+  - al desactivar la empresa, 2 motoristas y 3 unidades quedan inactivos;
+  - activar con la empresa inactiva da 409;
+  - al reactivar la empresa nadie se reactiva;
+  - la activación manual da 204.
+- Seguridad local: sesión, permisos, CSRF, aislamiento entre centros y fuerza bruta, todo OK.
+- Los datos de prueba se borraron y los estados se restauraron.
+
+---
 ## [0.5.1] · 2026-11-29 · Backend en 4 capas: domain, applications, infrastructure y API
 
 **Pedido por:** Johnny Euceda. Motivo: separar el backend en carpetas por capa, como el esquema de referencia (Domain / Application / Infrastructure / API), sin cambiar el comportamiento del SaaS. Se mantuvo TypeScript; no se reescribió a .NET.

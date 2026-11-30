@@ -2,6 +2,7 @@ import { Conflicto, DatosInvalidos, NoEncontrado } from '../../coc-panel.domain/
 import type { Reloj } from '../comun/Reloj';
 import { textoOpcional } from '../../coc-panel.domain/comun/validacion';
 import { normalizarMotivoBloqueo, normalizarMotorista, validarProcesosDeEmpresa, type DatosMotorista, type Motorista, type RegistroBloqueo } from '../../coc-panel.domain/motoristas/Motorista';
+import { validarActivoConEmpresa } from '../../coc-panel.domain/comun/dependenciaEmpresa';
 import type { ConsultaEmpresas, RepositorioMotoristas } from './contratos';
 
 const noExiste = (id: number) => new NoEncontrado(`No existe el motorista ${id}.`);
@@ -24,7 +25,23 @@ abstract class GuardarMotoristaBase {
   protected async validar(datos: DatosMotorista): Promise<DatosMotorista> {
     const limpios = normalizarMotorista(datos);
     validarProcesosDeEmpresa(limpios.procesoIds, await this.empresas.procesosDe(limpios.empresaId));
+    validarActivoConEmpresa(limpios.activo, await this.empresas.estaActiva(limpios.empresaId), 'El motorista');
     return limpios;
+  }
+}
+
+/** Activar / desactivar un motorista (p. ej. tras reactivar su empresa). */
+export class CambiarEstadoMotorista {
+  constructor(
+    private readonly repositorio: RepositorioMotoristas,
+    private readonly empresas: ConsultaEmpresas,
+  ) {}
+
+  async ejecutar(id: number, activo: boolean): Promise<void> {
+    const empresaId = await this.repositorio.empresaDe(id);
+    if (empresaId === null) throw noExiste(id);
+    validarActivoConEmpresa(activo, await this.empresas.estaActiva(empresaId), 'El motorista');
+    if (!(await this.repositorio.cambiarActivo(id, activo))) throw noExiste(id);
   }
 }
 

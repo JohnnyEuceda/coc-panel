@@ -16,16 +16,23 @@ export async function asegurarRolAplicacion(dueno: BaseDeDatos, contrasena: stri
   }
   // Los comandos de roles no aceptan parámetros ($1): el valor ya fue validado arriba.
   const literal = `'${contrasena}'`;
+  // Sin atributos especiales: por defecto NOSUPERUSER, NOBYPASSRLS, NOCREATEROLE, NOCREATEDB.
+  // (En la nube el dueño no es superusuario y no puede ni mencionar esos atributos.)
   await dueno.consultar(`
     DO $$
     BEGIN
       IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = '${ROL_APLICACION}') THEN
-        CREATE ROLE ${ROL_APLICACION} LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOBYPASSRLS;
+        CREATE ROLE ${ROL_APLICACION} LOGIN;
       END IF;
     END $$;`);
-  await dueno.consultar(
-    `ALTER ROLE ${ROL_APLICACION} WITH LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOBYPASSRLS PASSWORD ${literal}`,
+  await dueno.consultar(`ALTER ROLE ${ROL_APLICACION} WITH LOGIN PASSWORD ${literal}`);
+  const [atributos] = await dueno.consultar<{ peligroso: boolean }>(
+    `SELECT (rolsuper OR rolbypassrls OR rolcreaterole OR rolcreatedb) AS peligroso FROM pg_roles WHERE rolname = $1`,
+    [ROL_APLICACION],
   );
+  if (atributos?.peligroso) {
+    throw new Error(`El rol ${ROL_APLICACION} tiene privilegios especiales: RLS no protegería los datos. No se inicia.`);
+  }
   await dueno.consultar(`
     GRANT USAGE ON SCHEMA public TO ${ROL_APLICACION};
     GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO ${ROL_APLICACION};
@@ -36,7 +43,9 @@ export async function asegurarRolAplicacion(dueno: BaseDeDatos, contrasena: stri
 /** Misma URL de conexión, pero con el rol de la aplicación. */
 export function urlConRolAplicacion(urlDueno: string, contrasena: string): string {
   const url = new URL(urlDueno);
-  url.username = ROL_APLICACION;
+  // En Supabase el pooler exige "usuario.<proyecto>": se conserva el sufijo del proyecto.
+  const punto = url.username.indexOf('.');
+  url.username = punto >= 0 ? ROL_APLICACION + url.username.slice(punto) : ROL_APLICACION;
   url.password = contrasena;
   return url.toString();
 }

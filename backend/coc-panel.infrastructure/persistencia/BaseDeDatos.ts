@@ -41,8 +41,26 @@ async function fijarContexto(cliente: PoolClient, ctx: ContextoBD): Promise<void
   );
 }
 
-export function crearBaseDeDatos(urlConexion: string): BaseDeDatos {
-  const pool = new Pool({ connectionString: urlConexion, max: 15 });
+/**
+ * Cifrado de la conexión con PostgreSQL:
+ *  - 'off': sin TLS (solo dentro de Docker en el mismo equipo).
+ *  - 'require': TLS obligatorio (base en la nube).
+ *  - 'verify': TLS + verifica el certificado con la CA dada (DB_CA_CERT).
+ */
+export interface OpcionesConexion {
+  readonly ssl: 'off' | 'require' | 'verify';
+  readonly ca?: string;
+  readonly maximo?: number;
+}
+
+export function crearBaseDeDatos(urlConexion: string, opciones: OpcionesConexion = { ssl: 'off' }): BaseDeDatos {
+  const ssl =
+    opciones.ssl === 'off'
+      ? false
+      : opciones.ssl === 'verify'
+        ? { rejectUnauthorized: true, ca: opciones.ca }
+        : { rejectUnauthorized: false };
+  const pool = new Pool({ connectionString: urlConexion, max: opciones.maximo ?? 15, ssl });
   const sinContexto = consultorDe(pool);
 
   const transaccion = async <T>(trabajo: (tx: Consultor) => Promise<T>): Promise<T> => {

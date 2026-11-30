@@ -27,6 +27,15 @@ export class RepositorioMotoristasPg implements RepositorioMotoristas {
       JOIN empresa e ON e.id = m.empresa_id
       ORDER BY m.nombre_completo`);
   }
+  async empresaDe(id: number): Promise<number | null> {
+    const [fila] = await this.db.consultar<{ empresa_id: number }>('SELECT empresa_id FROM motorista WHERE id = $1', [id]);
+    return fila ? fila.empresa_id : null;
+  }
+
+  async cambiarActivo(id: number, activo: boolean): Promise<boolean> {
+    return (await this.db.consultar('UPDATE motorista SET activo = $2 WHERE id = $1 RETURNING id', [id, activo])).length > 0;
+  }
+
 
   async existe(id: number): Promise<boolean> {
     return (await this.db.consultar('SELECT 1 FROM motorista WHERE id = $1', [id])).length > 0;
@@ -99,6 +108,11 @@ export class RepositorioMotoristasPg implements RepositorioMotoristas {
 
 export class ConsultaEmpresasPg implements ConsultaEmpresas {
   constructor(private readonly db: BaseDeDatos) {}
+
+  async estaActiva(empresaId: number): Promise<boolean> {
+    const [fila] = await this.db.consultar<{ activo: boolean }>('SELECT activo FROM empresa WHERE id = $1', [empresaId]);
+    return fila?.activo === true;
+  }
 
   async procesosDe(empresaId: number): Promise<number[] | null> {
     const [fila] = await this.db.consultar<{ procesos: number[] }>(

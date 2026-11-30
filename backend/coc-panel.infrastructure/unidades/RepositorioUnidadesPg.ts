@@ -26,6 +26,15 @@ export class RepositorioUnidadesPg implements RepositorioUnidades {
       JOIN proceso p     ON p.id = u.proceso_id
       ORDER BY u.placa`);
   }
+  async empresaDe(id: number): Promise<number | null> {
+    const [fila] = await this.db.consultar<{ empresa_id: number }>('SELECT empresa_id FROM unidad WHERE id = $1', [id]);
+    return fila ? fila.empresa_id : null;
+  }
+
+  async cambiarActivo(id: number, activo: boolean): Promise<boolean> {
+    return (await this.db.consultar('UPDATE unidad SET activo = $2 WHERE id = $1 RETURNING id', [id, activo])).length > 0;
+  }
+
 
   async obtenerAccesoGps(id: number): Promise<AccesoGps | null> {
     const [fila] = await this.db.consultar<{ plataforma: string | null; usuario: string | null; cifrada: string | null }>(
@@ -73,6 +82,11 @@ export class RepositorioUnidadesPg implements RepositorioUnidades {
 
 export class ConsultaEmpresasUnidadPg implements ConsultaEmpresasUnidad {
   constructor(private readonly db: BaseDeDatos) {}
+
+  async estaActiva(empresaId: number): Promise<boolean> {
+    const [fila] = await this.db.consultar<{ activo: boolean }>('SELECT activo FROM empresa WHERE id = $1', [empresaId]);
+    return fila?.activo === true;
+  }
 
   async procesosDe(empresaId: number): Promise<number[] | null> {
     const [fila] = await this.db.consultar<{ procesos: number[] }>(

@@ -1,5 +1,6 @@
 import { NoEncontrado } from '../../coc-panel.domain/comun/errores';
 import { normalizarUnidad, validarProcesoDeEmpresa, type AccesoGps, type DatosUnidad, type Unidad } from '../../coc-panel.domain/unidades/Unidad';
+import { validarActivoConEmpresa } from '../../coc-panel.domain/comun/dependenciaEmpresa';
 import { type ConsultaEmpresasUnidad, type RepositorioUnidades } from './contratos';
 
 const noExiste = (id: number) => new NoEncontrado(`No existe la unidad ${id}.`);
@@ -21,7 +22,23 @@ abstract class GuardarUnidadBase {
   protected async validar(datos: DatosUnidad): Promise<DatosUnidad> {
     const limpios = normalizarUnidad(datos);
     validarProcesoDeEmpresa(limpios.procesoId, await this.empresas.procesosDe(limpios.empresaId));
+    validarActivoConEmpresa(limpios.activo, await this.empresas.estaActiva(limpios.empresaId), 'La unidad');
     return limpios;
+  }
+}
+
+/** Activar / desactivar una unidad (p. ej. tras reactivar su empresa). */
+export class CambiarEstadoUnidad {
+  constructor(
+    private readonly repositorio: RepositorioUnidades,
+    private readonly empresas: ConsultaEmpresasUnidad,
+  ) {}
+
+  async ejecutar(id: number, activo: boolean): Promise<void> {
+    const empresaId = await this.repositorio.empresaDe(id);
+    if (empresaId === null) throw noExiste(id);
+    validarActivoConEmpresa(activo, await this.empresas.estaActiva(empresaId), 'La unidad');
+    if (!(await this.repositorio.cambiarActivo(id, activo))) throw noExiste(id);
   }
 }
 

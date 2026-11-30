@@ -53,7 +53,23 @@ export function borrarCookieSesion(reply: FastifyReply, segura: boolean): void {
  *     de políticas y, por último, ejecuta el resto de la petición dentro del
  *     contexto del usuario (centro activo) para que RLS filtre los datos.
  */
-export function registrarSeguridad(app: FastifyInstance, validarSesion: ValidarSesion): void {
+export function registrarSeguridad(
+  app: FastifyInstance,
+  validarSesion: ValidarSesion,
+  origenesPermitidos: readonly string[] = [],
+): void {
+  const permitidos = new Set(origenesPermitidos.map((o) => o.toLowerCase()));
+  /** Origen válido = sin Origin (misma página), el mismo host, o uno de la lista. */
+  const esOrigenValido = (origen: string | undefined, host: string | undefined): boolean => {
+    if (!origen) return true;
+    try {
+      const url = new URL(origen);
+      return url.host === host || permitidos.has(url.origin.toLowerCase());
+    } catch {
+      return false;
+    }
+  };
+
   app.decorateRequest('usuario', null);
   app.decorateRequest('tokenSesion', null);
 
@@ -68,18 +84,10 @@ export function registrarSeguridad(app: FastifyInstance, validarSesion: ValidarS
     const ruta = (request.routeOptions.url ?? '').replace(PREFIJO_API, '') || '/';
     const clave = `${request.method} ${ruta}`;
 
-    // Anti-CSRF: cabecera propia (obliga a "preflight" entre sitios) y origen igual al host.
+    // Anti-CSRF: cabecera propia (obliga a "preflight" entre sitios) y origen autorizado.
     if (!METODOS_SEGUROS.has(request.method)) {
-      const origen = request.headers.origin;
-      const host = request.headers.host;
-      const origenValido = !origen || (() => {
-        try {
-          return new URL(origen).host === host;
-        } catch {
-          return false;
-        }
-      })();
-      if (request.headers['x-requested-with'] !== 'coc' || !origenValido) {
+      const valido = esOrigenValido(request.headers.origin, request.headers.host);
+      if (request.headers['x-requested-with'] !== 'coc' || !valido) {
         return done(new Prohibido('Solicitud rechazada por seguridad (origen no válido).'));
       }
     }

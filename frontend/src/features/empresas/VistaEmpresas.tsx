@@ -9,18 +9,31 @@ import { EtiquetaEstado, InsigniaProceso, InterruptorActivo } from '../../shared
 import { Modal } from '../../shared/ui/Modal';
 import { useSesion } from '../acceso/sesion';
 import { BotonIcono } from '../../shared/ui/BotonIcono';
-import { IconoAgregar, IconoBorrar, IconoComentario, IconoEditar, IconoEmpresas, TAM_ICONO } from '../../shared/ui/iconos';
+import {
+  IconoAgregar,
+  IconoBorrar,
+  IconoComentario,
+  IconoEditar,
+  IconoEmpresas,
+  IconoMotoristas,
+  IconoUnidades,
+  TAM_ICONO,
+} from '../../shared/ui/iconos';
 import type { Proceso } from '../procesos/tipos';
 import { apiEmpresas, type DatosEmpresa, type Empresa } from './api';
+import { DetalleEmpresa } from './DetalleEmpresa';
 
 /** Empresas de transporte y los procesos a los que dan transporte. */
 export function VistaEmpresas({ procesos }: { procesos: Proceso[] }) {
   const { puede } = useSesion();
   const { datos, error, recargar } = useCarga(() => apiEmpresas.listar());
+  const datos_ = datos;
   const [edicion, setEdicion] = useState<{ id: number | null; d: DatosEmpresa } | null>(null);
   const [errorForm, setErrorForm] = useState<string | null>(null);
   const porId = useMemo(() => new Map(procesos.map((p) => [p.id, p])), [procesos]);
   const f = useFiltros({ busqueda: '', procesoId: '', estado: 'todos' });
+  const [detalleId, setDetalleId] = useState<number | null>(null);
+  const [aviso, setAviso] = useState<string | null>(null);
 
   // Los filtros se acumulan: cada uno restringe más la lista.
   const filtradas = (datos ?? []).filter(
@@ -47,9 +60,24 @@ export function VistaEmpresas({ procesos }: { procesos: Proceso[] }) {
   const guardar = async () => {
     if (!edicion) return;
     const datos = { ...edicion.d, comentarios: edicion.d.comentarios?.trim() || null };
+    const actual = edicion.id === null ? undefined : (datos_ ?? []).find((e) => e.id === edicion.id);
+    // Desactivar la empresa desactiva a TODOS sus motoristas y unidades: se confirma antes.
+    if (actual?.activo && !datos.activo && (actual.motoristasActivos > 0 || actual.unidadesActivas > 0)) {
+      const ok = window.confirm(
+        `Al desactivar "${actual.nombre}" quedarán INACTIVOS ${actual.motoristasActivos} motoristas y ${actual.unidadesActivas} unidades.\n\n` +
+          'Si luego reactivas la empresa, tendrás que activarlos uno por uno. ¿Continuar?',
+      );
+      if (!ok) return;
+    }
     try {
+      setAviso(null);
       if (edicion.id === null) await apiEmpresas.crear(datos);
-      else await apiEmpresas.actualizar(edicion.id, datos);
+      else {
+        const r = await apiEmpresas.actualizar(edicion.id, datos);
+        if (r && (r.motoristas > 0 || r.unidades > 0)) {
+          setAviso(`Empresa desactivada: ${r.motoristas} motoristas y ${r.unidades} unidades quedaron inactivos.`);
+        }
+      }
       setEdicion(null);
       await recargar();
     } catch (e) {
@@ -79,6 +107,18 @@ export function VistaEmpresas({ procesos }: { procesos: Proceso[] }) {
           }
         : x,
     );
+
+  const detalle = detalleId === null ? undefined : datos?.find((e) => e.id === detalleId);
+  if (detalle) {
+    return (
+      <DetalleEmpresa
+        empresa={detalle}
+        procesos={procesos}
+        onVolver={() => setDetalleId(null)}
+        onCambio={() => void recargar()}
+      />
+    );
+  }
 
   return (
     <section className="tarjeta">
@@ -143,6 +183,7 @@ export function VistaEmpresas({ procesos }: { procesos: Proceso[] }) {
         <BotonQuitarFiltros activos={f.activos} onQuitar={f.quitarTodos} />
       </div>
       <p className="contadores">{datos && `${lista.length} de ${datos.length} empresas`}</p>
+      {aviso && <p className="aviso" role="status">{aviso}</p>}
       {error && <p className="error">{error}</p>}
       <div className="tabla-contenedor">
         <table className="tabla">
@@ -150,6 +191,7 @@ export function VistaEmpresas({ procesos }: { procesos: Proceso[] }) {
             <tr>
               <EncabezadoOrden etiqueta="Empresa" direccion={f.direccion} onAlternar={f.alternarOrden} />
               <th>Procesos a los que da transporte</th>
+              <th>Motoristas y unidades</th>
               <th>Estado</th>
               <th aria-label="Acciones" />
             </tr>
@@ -173,6 +215,22 @@ export function VistaEmpresas({ procesos }: { procesos: Proceso[] }) {
                       return p ? <InsigniaProceso key={id} nombre={p.nombre} color={p.color} /> : null;
                     })}
                   </div>
+                </td>
+                <td>
+                  <button
+                    className="cuadro-dependientes"
+                    onClick={() => setDetalleId(e.id)}
+                    title="Ver los motoristas y unidades de esta empresa"
+                  >
+                    <span>
+                      <IconoMotoristas size={14} /> <strong>{e.motoristas}</strong>
+                      {e.motoristasActivos < e.motoristas && <small> ({e.motoristasActivos} act.)</small>}
+                    </span>
+                    <span>
+                      <IconoUnidades size={14} /> <strong>{e.unidades}</strong>
+                      {e.unidadesActivas < e.unidades && <small> ({e.unidadesActivas} act.)</small>}
+                    </span>
+                  </button>
                 </td>
                 <td>
                   <EtiquetaEstado activo={e.activo} />
@@ -239,6 +297,9 @@ export function VistaEmpresas({ procesos }: { procesos: Proceso[] }) {
             activo={edicion.d.activo}
             onCambiar={(activo) => setEdicion({ ...edicion, d: { ...edicion.d, activo } })}
           />
+          {edicion.id !== null && !edicion.d.activo && (
+            <p className="aviso">Al guardar, todos sus motoristas y unidades quedarán inactivos.</p>
+          )}
           {errorForm && <p className="error">{errorForm}</p>}
         </Modal>
       )}

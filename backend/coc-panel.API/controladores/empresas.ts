@@ -22,8 +22,8 @@ export function crearModuloEmpresas(db: BaseDeDatos): ModuloHttp {
       );
       app.put('/empresas/:id', async (request, reply) => {
         const { id } = esquemaParametroId.parse(request.params);
-        await actualizar.ejecutar(id, esquemaEmpresa.parse(request.body));
-        return reply.status(204).send();
+        // Devuelve cuántos motoristas y unidades quedaron inactivos (si se desactivó).
+        return reply.send(await actualizar.ejecutar(id, esquemaEmpresa.parse(request.body)));
       });
       app.delete('/empresas/:id', async (request, reply) => {
         const { id } = esquemaParametroId.parse(request.params);
