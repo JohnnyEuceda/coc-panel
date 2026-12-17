@@ -1,7 +1,7 @@
 import { z } from 'zod';
 
 const esquemaEntorno = z.object({
-  DATABASE_URL: z.string().min(1, 'Falta DATABASE_URL'),
+  DATABASE_URL: z.string().trim().min(1, 'Falta DATABASE_URL'),
   PORT: z.coerce.number().int().positive().default(3000),
   HOST: z.string().default('0.0.0.0'),
   MIGRATIONS_DIR: z.string().default('../../db/migrations'),
@@ -11,7 +11,7 @@ const esquemaEntorno = z.object({
     .default('false')
     .transform((v) => v === 'true'),
   /** Clave de 32 bytes (hex o base64) para cifrar contraseñas de plataformas GPS. */
-  CLAVE_CIFRADO: z.string().min(1, 'Falta CLAVE_CIFRADO en el .env (ejecuta iniciar.bat para generarla)'),
+  CLAVE_CIFRADO: z.string().trim().min(1, 'Falta CLAVE_CIFRADO en el .env (ejecuta iniciar.bat para generarla)'),
   /** Zona horaria para "hoy", "esta semana", filtros por fecha, etc. */
   ZONA_HORARIA: z.string().default('America/Tegucigalpa'),
   /** Contraseña del rol de base de datos sin privilegios con el que atiende la API (iniciar.bat la genera). */
