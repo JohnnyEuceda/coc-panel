@@ -13,7 +13,9 @@ foreach ($linea in Get-Content $archivo) {
 
 Write-Host ''
 Write-Host 'Abre: https://vercel.com -> proyecto coc-panel-hn -> Settings -> Environment Variables' -ForegroundColor Cyan
-Write-Host 'Para cada variable: Add New -> Key (abajo) -> Value: Ctrl+V -> marca Sensitive -> Production y Preview -> Save.'
+Write-Host '(o en la pantalla de importar el proyecto, seccion Environment Variables).'
+Write-Host 'Agrega tambien estas dos normales: DB_SSL = require   y   COOKIE_SEGURA = true'
+Write-Host 'Para cada secreta: Key (abajo) -> Value: Ctrl+V -> Sensitive -> Production y Preview -> Save.'
 Write-Host ''
 
 $pasos = @(
