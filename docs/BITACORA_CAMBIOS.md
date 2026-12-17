@@ -5,6 +5,29 @@ Tipos: ✨ nuevo · 🔧 cambio · 🐛 corrección · 🗃️ base de datos · 
 
 ---
 
+## [0.5.3] · 2026-12-17 · Despliegue en Neon + Vercel
+
+**Pedido por:** Johnny Euceda.
+
+### 🔧 Cambio
+- **Base de datos en Neon** (proyecto `coc-panel`, id `soft-mouse-94677797`, región us-east-1, PostgreSQL 16, base `coc`, dueño `coc_owner`). Reemplaza el plan Supabase + Render.
+- **Web y API en un solo proyecto de Vercel** (`coc-panel-hn`, región iad1). `coc-panel.vercel.app` ya lo usa otra cuenta.
+  - `vercel.json` en la raíz: instala backend y frontend, publica `frontend/dist` y manda `/api/*` a la función `api/index.ts`.
+  - La función reutiliza la app Fastify por instancia (`coc-panel.API/vercel.ts`) con 3 conexiones como máximo, por el pooler de Neon.
+- El backend separa **preparar la base** (`preparacion.ts`: migraciones, rol `coc_app`, usuario global) de **atender** (`aplicacion.ts`, la raíz de composición).
+  - Docker (`main.ts`) sigue haciendo las dos cosas al arrancar.
+  - En la nube se prepara con `npm run preparar` (desde Docker y con `.env.neon`). Vercel **nunca** recibe la credencial del dueño: su `DATABASE_URL` es la de `coc_app`, sin privilegios, y Row Level Security siempre aplica.
+- `DB_APP_PASSWORD` pasa a ser opcional en el entorno; solo se exige al preparar la base.
+- `scripts/configurar-vercel.ps1` copia las 2 variables secretas (`DATABASE_URL` y `CLAVE_CIFRADO`) al portapapeles sin mostrarlas.
+
+### 🗃️ Base de datos
+- Migraciones 001–007 aplicadas en Neon. 27 tablas, todas con RLS. `coc_app` sin atributos peligrosos. Solo existe el usuario global (sin datos demo).
+
+### Falta
+- Cargar `DATABASE_URL` y `CLAVE_CIFRADO` en Vercel (las carga Johnny con el script) y volver a desplegar.
+- Dar de baja el servicio de Render y el proyecto de Supabase, que quedaron sin uso.
+
+---
 ## [0.5.2] · 2026-11-30 · Empresas: desactivación en cascada y página de la empresa; preparación para la nube
 
 **Pedido por:** Johnny Euceda.

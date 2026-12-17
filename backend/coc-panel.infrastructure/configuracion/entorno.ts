@@ -15,7 +15,9 @@ const esquemaEntorno = z.object({
   /** Zona horaria para "hoy", "esta semana", filtros por fecha, etc. */
   ZONA_HORARIA: z.string().default('America/Tegucigalpa'),
   /** Contraseña del rol de base de datos sin privilegios con el que atiende la API (iniciar.bat la genera). */
-  DB_APP_PASSWORD: z.string().min(1, 'Falta DB_APP_PASSWORD en el .env (ejecuta iniciar.bat para generarla)'),
+  // Obligatoria para preparar la base (Docker y `npm run preparar`). En Vercel no se
+  // carga: allí DATABASE_URL ya es la del rol coc_app.
+  DB_APP_PASSWORD: z.string().min(1).optional(),
   /** Usuario global (solo se usan la primera vez, para crearlo). */
   ADMIN_CORREO: z.string().optional(),
   ADMIN_CONTRASENA: z.string().optional(),

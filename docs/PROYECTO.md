@@ -55,6 +55,24 @@ Requisito: **Docker Desktop** abierto. No hace falta Node instalado en el equipo
 
 Puertos (configurables en `.env`): web **8080**, PostgreSQL **5433**, ambos solo en `127.0.0.1`. Zona horaria del COC: `ZONA_HORARIA` (por defecto America/Tegucigalpa).
 
+### 2.1 En la nube (v0.5.3): Neon + Vercel
+| Pieza | Dónde |
+|-------|-------|
+| Base de datos | Neon, proyecto `coc-panel` (`soft-mouse-94677797`), us-east-1, base `coc` |
+| Web + API | Vercel, proyecto `coc-panel-hn` → https://coc-panel-hn.vercel.app (`/api/*` = función `api/index.ts`) |
+| Secretos | `.env.neon` en este equipo (no va a Git). Respaldar `CLAVE_CIFRADO` aparte |
+
+- **Cada push a `main` despliega solo.**
+- **Si hay migraciones nuevas, antes de hacer push prepara la base:**
+  ```
+  docker compose build api
+  docker run --rm --env-file .env.neon coc-panel-api node dist/coc-panel.API/preparar.js
+  ```
+- **Variables en Vercel:**
+  - secretas: `DATABASE_URL` (rol `coc_app`, pooler) y `CLAVE_CIFRADO`. Se cargan con `scripts/configurar-vercel.ps1`;
+  - normales: `DB_SSL=require` y `COOKIE_SEGURA=true`.
+- Vercel **no** tiene la credencial del dueño ni corre migraciones.
+
 ## 3. Tecnologías
 
 | Capa | Tecnología |

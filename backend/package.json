@@ -7,6 +7,7 @@
   "scripts": {
     "build": "tsc -p tsconfig.build.json",
     "start": "node dist/coc-panel.API/main.js",
+    "preparar": "node dist/coc-panel.API/preparar.js",
     "dev": "tsx watch coc-panel.API/main.ts",
     "test": "vitest run",
     "typecheck": "tsc -p tsconfig.json --noEmit"
